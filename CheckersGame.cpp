@@ -1,0 +1,319 @@
+ #include <random>
+ #include <cmath>
+
+#include "CheckersGame.hpp"
+
+CheckersGame::CheckersGame() {
+    reset();
+}
+
+void CheckersGame::reset() {
+    std::random_device rand;
+    std::mt19937 gen(rand());
+    std::uniform_int_distribution<> dis(0, 1);
+
+    whiteAtBottom = (dis(gen) == 0);
+
+    topPiece = whiteAtBottom ? 2 : 1;
+    bottomPiece = whiteAtBottom ? 1 : 2;
+    selectedPiece = {-1, -1};
+    multiJump = false;
+    gameOver = false;
+    winner = 0;
+    currentTurn = 1;
+
+    int initialBoard[8][8] = {
+        {0, topPiece, 0, topPiece, 0, topPiece, 0, topPiece},
+        {topPiece, 0, topPiece, 0, topPiece, 0, topPiece, 0},
+        {0, topPiece, 0, topPiece, 0, topPiece, 0, topPiece},
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {0, 0, 0, 0, 0, 0, 0, 0},
+        {bottomPiece, 0, bottomPiece, 0, bottomPiece, 0, bottomPiece, 0},
+        {0, bottomPiece, 0, bottomPiece, 0, bottomPiece, 0, bottomPiece},
+        {bottomPiece, 0, bottomPiece, 0, bottomPiece, 0, bottomPiece, 0}
+    };
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            board[row][col] = initialBoard[row][col];
+        }
+    }
+}
+
+const MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) {
+    MoveResult result;
+
+    if(startRow < 0 || startRow >= BOARD_SIZE || startCol < 0 || startCol >= BOARD_SIZE) {
+        return result;
+    }
+
+    if(board[targetRow][targetCol] != 0) {
+        return result;
+    }
+
+    int movingPiece = board[startRow][startCol];
+    if(movingPiece == 0) {
+        return result;
+    }
+
+    if(movingPiece != currentTurn && movingPiece != currentTurn + 2) {
+        return result;
+    }
+
+    bool isKing = (movingPiece == 3 || movingPiece == 4);
+    int deltaRow = std::abs(targetRow - startRow);
+    int deltaCol = std::abs(targetCol - startCol);
+
+    if(isKing && deltaRow == deltaCol) {
+        int stepRow = (targetRow > startRow) ? 1 : -1;
+        int stepCol = (targetCol > startCol) ? 1 : -1;
+
+        int currentRow = startRow + stepRow;
+        int currentCol = startCol + stepCol;
+        int piecesInPath = 0;
+        bool pathBlocked = false;
+
+        while(currentRow != targetRow && currentCol != targetCol) {
+            if(board[currentRow][currentCol] != 0) {
+                piecesInPath++;
+                bool isEnemy = (board[currentRow][currentCol] != currentTurn &&
+                                board[currentRow][currentCol] != currentTurn + 2);
+
+                if(!isEnemy || piecesInPath > 1) {
+                    pathBlocked = true;
+                    break;
+                }
+                result.midRow = currentRow;
+                result.midCol = currentCol;
+            }
+                currentRow += stepRow;
+                currentCol += stepCol;
+        }
+
+        if(!pathBlocked) {
+            if(piecesInPath == 0 && !multiJump) {
+                result.isValid = true;
+            } else if(piecesInPath == 1) {
+                result.isValid = true;
+                result.isJump = true;
+            }
+        }
+        } else if(!isKing) {
+            if(!multiJump && (deltaRow == 1 && deltaCol == 1)) {
+                if(movingPiece == topPiece && (targetRow - startRow == 1)) {
+                   result.isValid = true;
+                } else if(movingPiece == bottomPiece && (startRow - targetRow == 1)) {
+                   result.isValid = true;
+                }
+            } else if(deltaRow == 2 && deltaCol == 2) {
+                int midRow = (startRow + targetRow) / 2;
+                int midCol = (startCol + targetCol) / 2;
+                int midPiece = board[midRow][midCol];
+                bool isEnemy = (midPiece != 0) && (midPiece != currentTurn && midPiece != currentTurn + 2);
+
+                if(isEnemy) {
+                    if(movingPiece == topPiece && (targetRow - startRow == 2 || targetRow - startRow == -2)) {
+                        result.isValid = true;
+                        result.isJump = true;
+                        result.midRow = midRow;
+                        result.midCol = midCol;
+                    } else if(movingPiece == bottomPiece && (startRow - targetRow == 2 || startRow - targetRow == -2)) {
+                        result.isValid = true;
+                        result.isJump = true;
+                        result.midRow = midRow;
+                        result.midCol = midCol;
+                    }
+                }
+            }
+        }
+
+    if(result.isValid && !result.isJump && mandatoryJump()) {
+        result.isValid = false;
+    }
+    
+    return result;
+}
+
+bool CheckersGame::handleSquareClick(int row, int col) {
+    if(gameOver || row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return false;
+
+    if(!multiJump && (board[row][col] == currentTurn || board[row][col] == currentTurn + 2)) {
+        selectedPiece = {row, col};
+        return true;
+    }
+
+    if(selectedPiece.row != -1 && board[row][col] == 0) {
+        MoveResult move = checkMove(selectedPiece.row, selectedPiece.col, row, col);
+
+        if(move.isValid) {
+            int movingPiece = board[selectedPiece.row][selectedPiece.col];
+            bool isKing = (movingPiece == 3) || (movingPiece == 4);
+
+            board[row][col] = movingPiece;
+            board[selectedPiece.row][selectedPiece.col] = 0;
+
+            if(move.isJump && move.midRow != -1 && move.midCol != -1) {
+                board[move.midRow][move.midCol] = 0;
+            }
+
+            if(!isKing) {
+                if(movingPiece == topPiece && row == BOARD_SIZE - 1) {
+                    board[row][col] = movingPiece + 2;
+                } else if(movingPiece == bottomPiece && row == 0) {
+                    board[row][col] = movingPiece + 2;
+                }
+            }
+
+            if(move.isJump && canJumpFrom(row, col)) {
+                multiJump = true;
+                selectedPiece = {row, col};
+            } else {
+                multiJump = false;
+                selectedPiece = {-1, -1};
+                currentTurn = (currentTurn == 1) ? 2 : 1;
+            }
+
+            checkWinner();
+            return true;
+        }
+    }
+            return false;
+}
+
+const std::vector<Position> CheckersGame::getValidMoves(int row, int col) {
+    std::vector<Position> moves;
+    if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return moves;
+
+    int piece = board[row][col];
+    if(piece == 0) return moves;
+
+    bool ownPiece = (piece == currentTurn || piece == currentTurn + 2);
+    if(!ownPiece) return moves;
+
+    for(int i = 0; i < BOARD_SIZE; i++) {
+        for(int j = 0; j < BOARD_SIZE; j++) {
+            if(checkMove(row, col, i, j).isValid) {
+                moves.push_back({i, j});
+            }
+        }
+    }
+    return moves;
+}
+
+const bool CheckersGame::canJumpFrom(int row, int col) {
+     int piece = board[row][col];
+     if(piece == 0) {
+        return false;
+     }
+
+     bool isKing = (piece == 3) || (piece == 4);
+
+     if(isKing) {
+        int deltaRows[] = {-1, -1, 1, 1};
+        int deltaCols[] = {-1, 1, -1, 1};
+
+        for(int i = 0; i < 4; i++) {
+            int currentRow = row + deltaRows[i];
+            int currentCol = col + deltaCols[i];
+            bool foundEnemy = false;
+
+            while(currentRow >= 0 && currentRow < BOARD_SIZE && currentCol >= 0 && currentCol < BOARD_SIZE) {
+                int currentPiece = board[currentRow][currentCol];
+
+                if(currentPiece != 0) {
+                    bool isEnemy = (currentPiece != currentTurn && currentPiece != currentTurn + 2);
+                    if(isEnemy && !foundEnemy) {
+                        foundEnemy = true;
+                    } else {
+                        break;
+                    }
+                } else if(foundEnemy) {
+                    return true;
+                }
+
+                currentRow += deltaRows[i];
+                currentCol += deltaCols[i];
+            }
+        }
+        return false;
+     }
+
+     int deltaRows[] = {-2, -2, 2, 2};
+     int deltaCols[] = {-2, 2, -2, 2};
+
+    for(int i = 0; i < 4; i++) {
+        int targetRow = row + deltaRows[i];
+        int targetCol = col + deltaCols[i];
+        int midRow = row + deltaRows[i] / 2;
+        int midCol = col + deltaCols[i] / 2;
+
+        if(targetRow >= 0 && targetRow < BOARD_SIZE && targetCol >= 0 && targetCol < BOARD_SIZE) {
+            if(board[targetRow][targetCol] == 0) {
+                int midPiece = board[midRow][midCol];
+                bool isEnemy = (midPiece != 0) && (midPiece != currentTurn && midPiece != currentTurn + 2);
+
+                if(isEnemy) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+const bool CheckersGame::mandatoryJump() {
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
+                if(canJumpFrom(row, col)) {
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+void CheckersGame::checkWinner() {
+    int countWhite = 0, countBlack = 0;
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            if(board[row][col] == 1 || board[row][col] == 3) {
+                countWhite++;
+            } else if(board[row][col] == 2 || board[row][col] == 4) {
+                countBlack++;
+            }
+        }
+    }
+    if(countWhite == 0) {
+        gameOver = true;
+        winner = 2;
+    } else if(countBlack == 0) {
+        gameOver = true;
+        winner = 1;
+    }
+}
+
+const int CheckersGame::getPieceAt(int row, int col) {
+    if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
+        return 0;
+    }
+    return board[row][col];
+}
+
+const Position CheckersGame::getSelectedPiece() {
+        return selectedPiece;
+}
+
+const int CheckersGame::getCurrentTurn() {
+    return currentTurn;
+}
+
+const bool CheckersGame::isGameOver() {
+    return gameOver;
+}
+
+const int CheckersGame::getWinner() {
+    return winner;
+}
