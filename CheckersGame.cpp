@@ -40,10 +40,14 @@ void CheckersGame::reset() {
     }
 }
 
-const MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) {
+MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) const {
     MoveResult result;
 
     if(startRow < 0 || startRow >= BOARD_SIZE || startCol < 0 || startCol >= BOARD_SIZE) {
+        return result;
+    }
+
+     if(targetRow < 0 || targetRow >= BOARD_SIZE || targetCol < 0 || targetCol >= BOARD_SIZE) {
         return result;
     }
 
@@ -112,17 +116,10 @@ const MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetR
                 bool isEnemy = (midPiece != 0) && (midPiece != currentTurn && midPiece != currentTurn + 2);
 
                 if(isEnemy) {
-                    if(movingPiece == topPiece && (targetRow - startRow == 2 || targetRow - startRow == -2)) {
                         result.isValid = true;
                         result.isJump = true;
                         result.midRow = midRow;
                         result.midCol = midCol;
-                    } else if(movingPiece == bottomPiece && (startRow - targetRow == 2 || startRow - targetRow == -2)) {
-                        result.isValid = true;
-                        result.isJump = true;
-                        result.midRow = midRow;
-                        result.midCol = midCol;
-                    }
                 }
             }
         }
@@ -180,7 +177,7 @@ bool CheckersGame::handleSquareClick(int row, int col) {
             return false;
 }
 
-const std::vector<Position> CheckersGame::getValidMoves(int row, int col) {
+std::vector<Position> CheckersGame::getValidMoves(int row, int col) const {
     std::vector<Position> moves;
     if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return moves;
 
@@ -200,7 +197,7 @@ const std::vector<Position> CheckersGame::getValidMoves(int row, int col) {
     return moves;
 }
 
-const bool CheckersGame::canJumpFrom(int row, int col) {
+bool CheckersGame::canJumpFrom(int row, int col) const {
      int piece = board[row][col];
      if(piece == 0) {
         return false;
@@ -261,7 +258,7 @@ const bool CheckersGame::canJumpFrom(int row, int col) {
     return false;
 }
 
-const bool CheckersGame::mandatoryJump() {
+bool CheckersGame::mandatoryJump() const {
     for(int row = 0; row < BOARD_SIZE; row++) {
         for(int col = 0; col < BOARD_SIZE; col++) {
             if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
@@ -289,31 +286,49 @@ void CheckersGame::checkWinner() {
     if(countWhite == 0) {
         gameOver = true;
         winner = 2;
+        return;
     } else if(countBlack == 0) {
         gameOver = true;
         winner = 1;
+        return;
     }
+
+    if(multiJump) {
+        return;
+    }
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
+                if(!getValidMoves(row, col).empty()) {
+                    return;
+                }
+            }
+        }
+    }
+    gameOver = true;
+    winner = (currentTurn == 1) ? 2 : 1;
 }
 
-const int CheckersGame::getPieceAt(int row, int col) {
+int CheckersGame::getPieceAt(int row, int col) const {
     if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
         return 0;
     }
     return board[row][col];
 }
 
-const Position CheckersGame::getSelectedPiece() {
+Position CheckersGame::getSelectedPiece() const {
         return selectedPiece;
 }
 
-const int CheckersGame::getCurrentTurn() {
+int CheckersGame::getCurrentTurn() const {
     return currentTurn;
 }
 
-const bool CheckersGame::isGameOver() {
+bool CheckersGame::isGameOver() const {
     return gameOver;
 }
 
-const int CheckersGame::getWinner() {
+int CheckersGame::getWinner() const {
     return winner;
 }

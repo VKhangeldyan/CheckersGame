@@ -6,10 +6,6 @@
 struct Position {
     int row = -1,
         col = -1; 
-
-    bool isEqual(Position p1, Position p2) {
-       return p1.row == p2.row && p1.col == p2.col;
-    }
 };
 
 struct MoveResult {
@@ -26,15 +22,15 @@ class CheckersGame {
        CheckersGame();
 
        void reset();
-       const Position getSelectedPiece();
-       const int getPieceAt(int row, int col);
-       const int getWinner();
-       const int getCurrentTurn();
-       const bool isGameOver();
-       const bool mandatoryJump();
+       Position getSelectedPiece() const;
+       int getPieceAt(int row, int col) const;
+       int getWinner() const;
+       int getCurrentTurn() const;
+       bool isGameOver() const;
+       bool mandatoryJump() const;
        bool handleSquareClick(int row, int col);
-       const MoveResult checkMove(int startRow, int startCol, int targetRow, int targetCol);
-       const std::vector<Position> getValidMoves(int row, int col);
+       MoveResult checkMove(int startRow, int startCol, int targetRow, int targetCol) const;
+       std::vector<Position> getValidMoves(int row, int col) const;
 
     private:
        Position selectedPiece;
@@ -46,6 +42,6 @@ class CheckersGame {
        int winner;
         
         void checkWinner();
-        const bool canJumpFrom(int row, int col);
+        bool canJumpFrom(int row, int col) const;
 };
 #endif
