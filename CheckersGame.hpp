@@ -26,6 +26,7 @@ class CheckersGame {
        int getPieceAt(int row, int col) const;
        int getWinner() const;
        int getCurrentTurn() const;
+       int getPieceCount(int player) const;
        bool isGameOver() const;
        bool mandatoryJump() const;
        bool handleSquareClick(int row, int col);

@@ -1,3 +1,5 @@
+#include <iostream>
+#include <string>
 #include <SFML/Graphics.hpp>
 #include "CheckersGame.hpp"
 
@@ -7,12 +9,41 @@ int main() {
 
     CheckersGame game;
 
-    sf::RenderWindow window(sf::VideoMode({800, 800}), "Checkers Game", sf::Style::Titlebar | sf::Style::Close);
+    sf::RenderWindow window(sf::VideoMode({1100, 800}), "Checkers Game", sf::Style::Titlebar | sf::Style::Close);
 
     sf::Color lightColor(240, 217, 181);
     sf::Color darkColor(181, 136, 99);
     sf::Color whitePiece(235, 235, 235);
     sf::Color blackPiece(40, 40, 40);
+
+    sf::Font font;
+
+    if(!font.openFromFile("C:/Windows/Fonts/arial.ttf")) {
+        std::cerr << "Failed to open font\n";
+        return 1;
+    }
+
+    sf::RectangleShape infoPanel({300.0f, 800.0f});
+    infoPanel.setPosition({800.0f, 0.0f});
+    infoPanel.setFillColor(sf::Color(35, 39, 47));
+
+    sf::Text heading(font, "CHECKERS", 30);
+
+    heading.setPosition({825.0f, 30.0f});
+    heading.setFillColor(sf::Color(240, 217, 181));
+
+    sf::Text turnText(font, "", 24);
+    turnText.setPosition({825.0f, 110.0f});
+
+    sf::Text whiteCountText(font, "", 24);
+    whiteCountText.setPosition({825.0f, 200.0f});
+
+    sf::Text blackCountText(font, "", 24);
+    blackCountText.setPosition({825.0f, 250.0f});
+
+    sf::Text restartText(font, "R - Restart", 20);
+    restartText.setPosition({825.0f, 735.0f});
+    restartText.setFillColor(sf::Color(180, 180, 180));
 
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
@@ -31,6 +62,10 @@ int main() {
                 if(mousePressed->button == sf::Mouse::Button::Left) {
                     int row = static_cast<int>(mousePressed->position.y / SQUARE_SIZE);
                     int col = static_cast<int>(mousePressed->position.x / SQUARE_SIZE);
+
+                    if(row < 0 || row >= CheckersGame::BOARD_SIZE || col < 0 || col >= CheckersGame::BOARD_SIZE) {
+                        continue;
+                    }
 
                     game.handleSquareClick(row, col);
 
@@ -123,6 +158,32 @@ int main() {
                 }
             }
         }
+
+        if(game.isGameOver()) {
+            if(game.getWinner() == 1) {
+                turnText.setString("White wins!");
+            } else {
+                turnText.setString("Black wins!");
+            }
+            turnText.setFillColor(sf::Color(255, 215, 0));
+        } else {
+            if(game.getCurrentTurn() == 1) {
+                turnText.setString("Turn: White");
+            } else {
+                turnText.setString("Turn: Black");
+            }
+            turnText.setFillColor(sf::Color::White);
+        }
+
+        whiteCountText.setString("White pieces: " + std::to_string(game.getPieceCount(1)));
+        blackCountText.setString("Black pieces: " + std::to_string(game.getPieceCount(2)));
+
+        window.draw(infoPanel);
+        window.draw(heading);
+        window.draw(turnText);
+        window.draw(whiteCountText);
+        window.draw(blackCountText);
+        window.draw(restartText);
 
         window.display();
     }

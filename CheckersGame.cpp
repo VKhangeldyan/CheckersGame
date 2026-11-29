@@ -317,6 +317,23 @@ int CheckersGame::getPieceAt(int row, int col) const {
     return board[row][col];
 }
 
+int CheckersGame::getPieceCount(int player) const {
+    if(player != 1 && player != 2) {
+        return 0;
+    }
+
+    int count = 0;
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            if(board[row][col] == player || board[row][col] == player + 2) {
+                count++;
+            }
+        }
+    }
+    return count;
+}
+
 Position CheckersGame::getSelectedPiece() const {
         return selectedPiece;
 }
