@@ -2,6 +2,7 @@
 #include <string>
 #include <SFML/Graphics.hpp>
 #include "CheckersGame.hpp"
+#include "MainMenu.hpp"
 
 int main() {
     const float SQUARE_SIZE = 100.0f;
@@ -9,7 +10,9 @@ int main() {
 
     CheckersGame game;
 
-    sf::RenderWindow window(sf::VideoMode({1100, 800}), "Checkers Game", sf::Style::Titlebar | sf::Style::Close);
+    sf::RenderWindow window(sf::VideoMode({1100, 800}), "Checkers Game - New Game", sf::Style::Titlebar | sf::Style::Close);
+
+    window.setFramerateLimit(60);
 
     sf::Color lightColor(240, 217, 181);
     sf::Color darkColor(181, 136, 99);
@@ -18,17 +21,19 @@ int main() {
 
     sf::Font font;
 
-    if(!font.openFromFile("C:/Windows/Fonts/arial.ttf")) {
-        std::cerr << "Failed to open font\n";
+    if(!font.openFromFile("assets/fonts/DejaVuSans.ttf")) {
+        std::cerr << "Failed to open assets/fonts/DejaVuSans.ttf. Run from the project folder.\n";
         return 1;
     }
+
+    MainMenu menu(font);
+    bool inMenu = true;
 
     sf::RectangleShape infoPanel({300.0f, 800.0f});
     infoPanel.setPosition({800.0f, 0.0f});
     infoPanel.setFillColor(sf::Color(35, 39, 47));
 
     sf::Text heading(font, "CHECKERS", 30);
-
     heading.setPosition({825.0f, 30.0f});
     heading.setFillColor(sf::Color(240, 217, 181));
 
@@ -41,18 +46,22 @@ int main() {
     sf::Text blackCountText(font, "", 24);
     blackCountText.setPosition({825.0f, 250.0f});
 
-    sf::Text restartText(font, "R - Restart", 20);
-    restartText.setPosition({825.0f, 735.0f});
+    sf::Text restartText(font, "R - Restart\nEsc - Menu", 18);
+    restartText.setPosition({825.0f, 710.0f});
     restartText.setFillColor(sf::Color(180, 180, 180));
 
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
             if(event->is<sf::Event::Closed>()) {
                 window.close();
+                break;
             }
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
-                if(keyPressed->code == sf::Keyboard::Key::R) {
+                if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
+                    inMenu = true;
+                    window.setTitle("Checkers Game - New Game");
+                } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
                     game.reset();
                     window.setTitle("Checkers Game");
                 }
@@ -60,6 +69,19 @@ int main() {
   
             if(const auto* mousePressed = event->getIf<sf::Event::MouseButtonPressed>()) {
                 if(mousePressed->button == sf::Mouse::Button::Left) {
+                    if(inMenu) {
+                        const sf::Vector2f click = window.mapPixelToCoords(mousePressed->position);
+                        const MenuAction action = menu.handleClick(click);
+                        if(action == MenuAction::Exit) {
+                            window.close();
+                        } else if(action == MenuAction::Start) {
+                            game.reset();
+                            inMenu = false;
+                            window.setTitle("Checkers Game");
+                        }
+                        continue;
+                    }
+
                     int row = static_cast<int>(mousePressed->position.y / SQUARE_SIZE);
                     int col = static_cast<int>(mousePressed->position.x / SQUARE_SIZE);
 
@@ -80,7 +102,15 @@ int main() {
             }
         }
     
-        window.clear();
+        if(!window.isOpen()) break;
+        window.clear(sf::Color(35, 39, 47));
+
+        if(inMenu) {
+            const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+            menu.draw(window, mouse);
+            window.display();
+            continue;
+        }
 
         sf::Color validMoveColor(106, 176, 76);
 

@@ -1,0 +1,336 @@
+#include "MainMenu.hpp"
+#include <cmath>
+
+namespace {
+const sf::Color background(35, 39, 47);
+const sf::Color beige(240, 217, 181);
+const sf::Color brown(181, 136, 99);
+const sf::Color muted(170, 175, 185);
+
+const sf::FloatRect humanButton({40.f, 260.f}, {420.f, 60.f});
+const sf::FloatRect computerButton({40.f, 338.f}, {420.f, 60.f});
+const sf::FloatRect easyButton({40.f, 465.f}, {130.f, 54.f});
+const sf::FloatRect mediumButton({185.f, 465.f}, {130.f, 54.f});
+const sf::FloatRect hardButton({330.f, 465.f}, {130.f, 54.f});
+const sf::FloatRect startButton({40.f, 606.f}, {420.f, 70.f});
+const sf::FloatRect exitButton({140.f, 696.f}, {220.f, 44.f});
+
+void drawRoundedRectangle(
+    sf::RenderWindow& window,
+    const sf::FloatRect& bounds,
+    float radius,
+    sf::Color fill,
+    sf::Color outline,
+    float outlineThickness = 0.f
+) {
+    constexpr int segments = 12;
+    constexpr float pi = 3.14159265358979323846f;
+
+    const float width = bounds.size.x;
+    const float height = bounds.size.y;
+
+    const sf::Vector2f centers[] = {
+        {width - radius, radius},
+        {width - radius, height - radius},
+        {radius, height - radius},
+        {radius, radius}
+    };
+
+    sf::ConvexShape shape;
+    shape.setPointCount(4 * (segments + 1));
+
+    for(int corner = 0; corner < 4; ++corner) {
+        for(int step = 0; step <= segments; ++step) {
+            const float degrees = -90.f + corner * 90.f + step * 90.f / segments;
+            const float angle = degrees * pi / 180.f;
+
+            shape.setPoint(
+                corner * (segments + 1) + step,
+                {
+                    centers[corner].x + std::cos(angle) * radius,
+                    centers[corner].y + std::sin(angle) * radius
+                }
+            );
+        }
+    }
+
+    shape.setPosition(bounds.position);
+    shape.setFillColor(fill);
+    shape.setOutlineColor(outline);
+    shape.setOutlineThickness(outlineThickness);
+
+    window.draw(shape);
+}
+}
+
+MainMenu::MainMenu(const sf::Font& font)
+    : font(font) {
+}
+
+GameMode MainMenu::getGameMode() const {
+    return gameMode;
+}
+
+Difficulty MainMenu::getDifficulty() const {
+    return difficulty;
+}
+
+bool MainMenu::canStart() const {
+    return gameMode == GameMode::HumanVsHuman;
+}
+
+MenuAction MainMenu::handleClick(sf::Vector2f position) {
+    if(humanButton.contains(position)) {
+        gameMode = GameMode::HumanVsHuman;
+    } else if(computerButton.contains(position)) {
+        gameMode = GameMode::HumanVsComputer;
+    } else if(gameMode == GameMode::HumanVsComputer) {
+        if(easyButton.contains(position)) {
+            difficulty = Difficulty::Easy;
+        } else if(mediumButton.contains(position)) {
+            difficulty = Difficulty::Medium;
+        } else if(hardButton.contains(position)) {
+            difficulty = Difficulty::Hard;
+        }
+    }
+
+    if(startButton.contains(position) && canStart()) {
+        return MenuAction::Start;
+    }
+
+    if(exitButton.contains(position)) {
+        return MenuAction::Exit;
+    }
+
+    return MenuAction::None;
+}
+
+void MainMenu::drawCenteredText(
+    sf::RenderWindow& window,
+    const char* text,
+    unsigned int size,
+    sf::Vector2f center,
+    sf::Color color,
+    bool bold
+) const {
+    sf::Text label(font, text, size);
+
+    if(bold) {
+        label.setStyle(sf::Text::Bold);
+        label.setOutlineColor(color);
+        label.setOutlineThickness(0.25f);
+    }
+
+    const sf::FloatRect bounds = label.getLocalBounds();
+
+    label.setOrigin({
+        bounds.position.x + bounds.size.x / 2.f,
+        bounds.position.y + bounds.size.y / 2.f
+    });
+
+    label.setPosition(center);
+    label.setFillColor(color);
+
+    window.draw(label);
+}
+
+void MainMenu::drawButton(
+    sf::RenderWindow& window,
+    const sf::FloatRect& bounds,
+    const char* label,
+    bool selected,
+    bool enabled,
+    sf::Vector2f mousePosition
+) const {
+    const bool hovered = enabled && bounds.contains(mousePosition);
+
+    const bool filled = selected || hovered;
+
+    const sf::Color fill = !enabled ? sf::Color(224, 206, 179) : (filled ? background : beige);
+
+    const sf::Color outline = enabled ? background : sf::Color(173, 154, 128);
+
+    drawRoundedRectangle(window, bounds, 12.f, fill, outline, 2.f);
+
+    const sf::Color textColor = !enabled ? sf::Color(145, 133, 117) : (filled ? beige : background);
+
+    const unsigned int size = bounds.size.x < 150.f ? 21u : 26u;
+
+    drawCenteredText(
+        window,
+        label,
+        size,
+        {
+            bounds.position.x + bounds.size.x / 2.f,
+            bounds.position.y + bounds.size.y / 2.f
+        },
+        textColor,
+        true
+    );
+}
+
+void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const {
+    sf::RectangleShape backdrop({1100.f, 800.f});
+    backdrop.setFillColor(background);
+    window.draw(backdrop);
+
+    sf::RectangleShape sidebar({500.f, 800.f});
+    sidebar.setFillColor(beige);
+    window.draw(sidebar);
+
+    drawCenteredText(window, "CHECKERS", 60, {250.f, 115.f}, background, true);
+    drawCenteredText(window, "New Game", 29, {250.f, 184.f}, background, true);
+
+    sf::RectangleShape accent({66.f, 3.f});
+    accent.setFillColor(brown);
+
+    accent.setPosition({40.f, 183.f});
+    window.draw(accent);
+
+    accent.setPosition({394.f, 183.f});
+    window.draw(accent);
+
+    drawButton(
+        window,
+        humanButton,
+        "Human vs Human",
+        gameMode == GameMode::HumanVsHuman,
+        true,
+        mousePosition
+    );
+
+    drawButton(
+        window,
+        computerButton,
+        "Human vs Computer",
+        gameMode == GameMode::HumanVsComputer,
+        true,
+        mousePosition
+    );
+
+    const bool computer = gameMode == GameMode::HumanVsComputer;
+
+    drawCenteredText(
+        window, "DIFFICULTY", 24,
+        {250.f, 434.f}, background, true
+    );
+
+    drawButton(
+        window,
+        easyButton,
+        "Easy",
+        computer && difficulty == Difficulty::Easy,
+        computer,
+        mousePosition
+    );
+
+    drawButton(
+        window,
+        mediumButton,
+        "Medium",
+        computer && difficulty == Difficulty::Medium,
+        computer,
+        mousePosition
+    );
+
+    drawButton(
+        window,
+        hardButton,
+        "Hard",
+        computer && difficulty == Difficulty::Hard,
+        computer,
+        mousePosition
+    );
+
+    drawCenteredText(
+        window,
+        computer
+            ? "Computer opponent: coming next."
+            : "Two players on this computer.",
+        17,
+        {250.f, 557.f},
+        sf::Color(98, 83, 67)
+    );
+
+    drawButton(
+        window,
+        startButton,
+        "START GAME",
+        true,
+        canStart(),
+        mousePosition
+    );
+
+    drawButton(
+        window,
+        exitButton,
+        "EXIT",
+        false,
+        true,
+        mousePosition
+    );
+
+    constexpr float boardX = 550.f;
+    constexpr float boardY = 125.f;
+    constexpr float squareSize = 62.5f;
+    constexpr float boardSize = 8.f * squareSize;
+
+    sf::RectangleShape border({boardSize + 12.f, boardSize + 12.f});
+
+    border.setPosition({boardX - 6.f, boardY - 6.f});
+
+    border.setFillColor(brown);
+    window.draw(border);
+
+    for(int row = 0; row < 8; ++row) {
+        for(int col = 0; col < 8; ++col) {
+            sf::RectangleShape square({squareSize, squareSize});
+
+            square.setPosition({
+                boardX + col * squareSize,
+                boardY + row * squareSize
+            });
+
+            square.setFillColor(
+                (row + col) % 2 == 0 ? beige : brown
+            );
+
+            window.draw(square);
+        }
+    }
+
+    const int pieces[][3] = {
+        {0, 5, 2},
+        {2, 1, 2},
+        {3, 6, 2},
+        {4, 3, 1},
+        {5, 0, 1},
+        {6, 5, 1}
+    };
+
+    for(const auto& position : pieces) {
+        constexpr float radius = 22.f;
+
+        sf::CircleShape piece(radius, 64);
+        piece.setOrigin({radius, radius});
+
+        piece.setPosition({
+            boardX + (position[1] + 0.5f) * squareSize,
+            boardY + (position[0] + 0.5f) * squareSize
+        });
+
+        const bool white = position[2] == 1;
+
+        piece.setFillColor(white ? sf::Color(235, 235, 235) : sf::Color(36, 36, 36));
+
+        piece.setOutlineThickness(2.f);
+
+        piece.setOutlineColor(white ? sf::Color(170, 170, 170) : sf::Color(12, 12, 12));
+
+        window.draw(piece);
+    }
+
+    drawCenteredText(window, "Your next challenge awaits", 24, {800.f, 686.f}, beige, true);
+
+    drawCenteredText(window, "C++ / SFML", 16, {800.f, 742.f}, muted);
+}
