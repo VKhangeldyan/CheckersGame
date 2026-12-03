@@ -7,12 +7,16 @@ CheckersGame::CheckersGame() {
     reset();
 }
 
-void CheckersGame::reset() {
-    std::random_device rand;
-    std::mt19937 gen(rand());
-    std::uniform_int_distribution<> dis(0, 1);
+void CheckersGame::reset(int bottomPlayer) {
+    if(bottomPlayer == 1 || bottomPlayer == 2) {
+        whiteAtBottom = (bottomPlayer == 1);
+    } else {
+        std::random_device rand;
+        std::mt19937 generator(rand());
+        std::uniform_int_distribution<> distribution(0, 1);
 
-    whiteAtBottom = (dis(gen) == 0);
+        whiteAtBottom = (distribution(generator) == 0);
+    }
 
     topPiece = whiteAtBottom ? 2 : 1;
     bottomPiece = whiteAtBottom ? 1 : 2;
@@ -131,8 +135,54 @@ MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, in
     return result;
 }
 
+bool CheckersGame::makeMove(Position from, Position to) {
+    if(gameOver) {
+        return false;
+    }
+
+    if(multiJump && (from.row != selectedPiece.row || from.col != selectedPiece.col)) {
+        return false;
+    }
+
+    const MoveResult move = checkMove(from.row, from.col, to.row, to.col);
+
+    if(!move.isValid) {
+        return false;
+    }
+
+    const int movingPiece = board[from.row][from.col];
+    const bool isKing = (movingPiece == 3 || movingPiece == 4);
+
+    board[to.row][to.col] = movingPiece;
+    board[from.row][from.col] = 0;
+
+    if(move.isJump) {
+        board[move.midRow][move.midCol] = 0;
+    }
+
+    if(!isKing) {
+        if((movingPiece == topPiece && to.row == BOARD_SIZE - 1) || (movingPiece == bottomPiece && to.row == 0)) {
+            board[to.row][to.col] = movingPiece + 2;
+        }
+    }
+
+    if(move.isJump && canJumpFrom(to.row, to.col)) {
+        multiJump = true;
+        selectedPiece = to;
+    } else {
+        multiJump = false;
+        selectedPiece = {-1, -1};
+        currentTurn = (currentTurn == 1) ? 2 : 1;
+    }
+    
+    checkWinner();
+    return true;
+}
+
 bool CheckersGame::handleSquareClick(int row, int col) {
-    if(gameOver || row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return false;
+    if(gameOver || row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
+        return false;
+    }
 
     if(!multiJump && (board[row][col] == currentTurn || board[row][col] == currentTurn + 2)) {
         selectedPiece = {row, col};
@@ -140,41 +190,10 @@ bool CheckersGame::handleSquareClick(int row, int col) {
     }
 
     if(selectedPiece.row != -1 && board[row][col] == 0) {
-        MoveResult move = checkMove(selectedPiece.row, selectedPiece.col, row, col);
-
-        if(move.isValid) {
-            int movingPiece = board[selectedPiece.row][selectedPiece.col];
-            bool isKing = (movingPiece == 3) || (movingPiece == 4);
-
-            board[row][col] = movingPiece;
-            board[selectedPiece.row][selectedPiece.col] = 0;
-
-            if(move.isJump && move.midRow != -1 && move.midCol != -1) {
-                board[move.midRow][move.midCol] = 0;
-            }
-
-            if(!isKing) {
-                if(movingPiece == topPiece && row == BOARD_SIZE - 1) {
-                    board[row][col] = movingPiece + 2;
-                } else if(movingPiece == bottomPiece && row == 0) {
-                    board[row][col] = movingPiece + 2;
-                }
-            }
-
-            if(move.isJump && canJumpFrom(row, col)) {
-                multiJump = true;
-                selectedPiece = {row, col};
-            } else {
-                multiJump = false;
-                selectedPiece = {-1, -1};
-                currentTurn = (currentTurn == 1) ? 2 : 1;
-            }
-
-            checkWinner();
-            return true;
-        }
+        return makeMove(selectedPiece, {row, col});
     }
-            return false;
+    
+    return false;
 }
 
 std::vector<Position> CheckersGame::getValidMoves(int row, int col) const {
@@ -191,6 +210,29 @@ std::vector<Position> CheckersGame::getValidMoves(int row, int col) const {
         for(int j = 0; j < BOARD_SIZE; j++) {
             if(checkMove(row, col, i, j).isValid) {
                 moves.push_back({i, j});
+            }
+        }
+    }
+    return moves;
+}
+
+std::vector<Move> CheckersGame::getAllValidMoves() const {
+    std::vector<Move> moves;
+
+    if(gameOver) {
+        return moves;
+    }
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            if(multiJump && (row != selectedPiece.row || col != selectedPiece.col)) {
+                continue;
+            }
+
+            const auto destinations = getValidMoves(row, col);
+
+            for(const Position& target : destinations) {
+                moves.push_back({{row, col}, target});
             }
         }
     }

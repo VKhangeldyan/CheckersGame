@@ -1,8 +1,12 @@
 #include <iostream>
 #include <string>
+#include <random>
 #include <SFML/Graphics.hpp>
+
 #include "CheckersGame.hpp"
 #include "MainMenu.hpp"
+#include "ComputerPlayer.hpp"
+
 
 int main() {
     const float SQUARE_SIZE = 100.0f;
@@ -28,6 +32,15 @@ int main() {
 
     MainMenu menu(font);
     bool inMenu = true;
+
+    ComputerPlayer computer;
+    sf::Clock computerClock;
+
+    GameMode activeMode = GameMode::HumanVsHuman;
+    int humanPlayer = 1;
+    int computerPlayer = 2;
+
+    std::mt19937 colorGenerator(std::random_device{}());
 
     sf::RectangleShape infoPanel({300.0f, 800.0f});
     infoPanel.setPosition({800.0f, 0.0f});
@@ -62,7 +75,13 @@ int main() {
                     inMenu = true;
                     window.setTitle("Checkers Game - New Game");
                 } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
-                    game.reset();
+                    if(activeMode == GameMode::HumanVsComputer) {
+                        game.reset(humanPlayer);
+                    } else {
+                        game.reset();
+                    }
+                
+                    computerClock.restart();
                     window.setTitle("Checkers Game");
                 }
             }
@@ -75,10 +94,27 @@ int main() {
                         if(action == MenuAction::Exit) {
                             window.close();
                         } else if(action == MenuAction::Start) {
-                            game.reset();
+                            activeMode = menu.getGameMode();
+
+                            if(activeMode == GameMode::HumanVsComputer) {
+                                std::uniform_int_distribution<int> colorDistribution(1, 2);
+
+                                humanPlayer = colorDistribution(colorGenerator);
+                                computerPlayer = (humanPlayer == 1) ?  2 : 1;
+
+                                game.reset(humanPlayer);
+                            } else {
+                                game.reset();
+                            }
+
+                            computerClock.restart();
                             inMenu = false;
                             window.setTitle("Checkers Game");
                         }
+                        continue;
+                    }
+
+                    if(activeMode == GameMode::HumanVsComputer && game.getCurrentTurn() == computerPlayer) {
                         continue;
                     }
 
@@ -91,18 +127,39 @@ int main() {
 
                     game.handleSquareClick(row, col);
 
-                    if(game.isGameOver()) {
-                        if(game.getWinner() == 1) {
-                            window.setTitle("Checkers Game - White Player Wins! (Press 'R' to Restart)");
-                        } else if(game.getWinner() == 2) {
-                            window.setTitle("Checkers Game - Black Player Wins! (Press 'R' to Restart)");
-                        }
-                    }
                 }
             }
         }
     
-        if(!window.isOpen()) break;
+        if(!window.isOpen()) {
+            break;
+        }
+
+        const bool computerTurn = !inMenu && !game.isGameOver() &&
+                                  activeMode == GameMode::HumanVsComputer &&
+                                  game.getCurrentTurn() == computerPlayer;
+
+        if(computerTurn) {
+            if(computerClock.getElapsedTime().asSeconds() >= 0.9f) {
+                const auto move = computer.chooseMove(game);
+
+                if(move.has_value()) {
+                    game.makeMove(move->from, move->to);
+                }
+                computerClock.restart();
+            }
+        } else {
+            computerClock.restart();
+        }
+
+        if(!inMenu && game.isGameOver()) {
+            if(game.getWinner() == 1) {
+                window.setTitle("Checkers Game - White Player Wins! (Press 'R' to Restart)");
+            } else if(game.getWinner() == 2) {
+                window.setTitle("Checkers Game - Black Player Wins! (Press 'R' to Restart)");
+            }
+        }
+
         window.clear(sf::Color(35, 39, 47));
 
         if(inMenu) {

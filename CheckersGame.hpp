@@ -8,6 +8,11 @@ struct Position {
         col = -1; 
 };
 
+struct Move {
+    Position from;
+    Position to;
+};
+
 struct MoveResult {
     bool isValid = false;
     bool isJump = false;
@@ -21,7 +26,7 @@ class CheckersGame {
 
        CheckersGame();
 
-       void reset();
+       void reset(int bottomPlayer = 0);
        Position getSelectedPiece() const;
        int getPieceAt(int row, int col) const;
        int getWinner() const;
@@ -29,9 +34,11 @@ class CheckersGame {
        int getPieceCount(int player) const;
        bool isGameOver() const;
        bool mandatoryJump() const;
+       bool makeMove(Position from, Position to);
        bool handleSquareClick(int row, int col);
        MoveResult checkMove(int startRow, int startCol, int targetRow, int targetCol) const;
        std::vector<Position> getValidMoves(int row, int col) const;
+       std::vector<Move> getAllValidMoves() const;
 
     private:
        Position selectedPiece;

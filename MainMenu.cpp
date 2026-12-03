@@ -76,7 +76,7 @@ Difficulty MainMenu::getDifficulty() const {
 }
 
 bool MainMenu::canStart() const {
-    return gameMode == GameMode::HumanVsHuman;
+    return gameMode == GameMode::HumanVsHuman || difficulty == Difficulty::Easy;
 }
 
 MenuAction MainMenu::handleClick(sf::Vector2f position) {
@@ -190,85 +190,32 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
     accent.setPosition({394.f, 183.f});
     window.draw(accent);
 
-    drawButton(
-        window,
-        humanButton,
-        "Human vs Human",
-        gameMode == GameMode::HumanVsHuman,
-        true,
-        mousePosition
-    );
-
-    drawButton(
-        window,
-        computerButton,
-        "Human vs Computer",
-        gameMode == GameMode::HumanVsComputer,
-        true,
-        mousePosition
-    );
+    drawButton(window, humanButton, "Human vs Human", gameMode == GameMode::HumanVsHuman, true, mousePosition);
+    drawButton( window, computerButton, "Human vs Computer", gameMode == GameMode::HumanVsComputer, true, mousePosition);
 
     const bool computer = gameMode == GameMode::HumanVsComputer;
 
-    drawCenteredText(
-        window, "DIFFICULTY", 24,
-        {250.f, 434.f}, background, true
-    );
+    drawCenteredText(window, "DIFFICULTY", 24, {250.f, 434.f}, background, true);
 
-    drawButton(
-        window,
-        easyButton,
-        "Easy",
-        computer && difficulty == Difficulty::Easy,
-        computer,
-        mousePosition
-    );
-
-    drawButton(
-        window,
-        mediumButton,
-        "Medium",
-        computer && difficulty == Difficulty::Medium,
-        computer,
-        mousePosition
-    );
-
-    drawButton(
-        window,
-        hardButton,
-        "Hard",
-        computer && difficulty == Difficulty::Hard,
-        computer,
-        mousePosition
-    );
+    drawButton(window, easyButton, "Easy", computer && difficulty == Difficulty::Easy, computer, mousePosition);
+    drawButton(window, mediumButton, "Medium", computer && difficulty == Difficulty::Medium, computer, mousePosition);
+    drawButton(window, hardButton, "Hard", computer && difficulty == Difficulty::Hard, computer, mousePosition);
 
     drawCenteredText(
         window,
         computer
-            ? "Computer opponent: coming next."
-            : "Two players on this computer.",
+            ? (difficulty == Difficulty::Easy ?
+                "Your color will be chosen randomly." :
+                 "Medium and Hard: coming next.") :
+               "Two players on this computer.",
         17,
         {250.f, 557.f},
         sf::Color(98, 83, 67)
     );
 
-    drawButton(
-        window,
-        startButton,
-        "START GAME",
-        true,
-        canStart(),
-        mousePosition
-    );
+    drawButton(window, startButton, "START GAME", true, canStart(), mousePosition);
 
-    drawButton(
-        window,
-        exitButton,
-        "EXIT",
-        false,
-        true,
-        mousePosition
-    );
+    drawButton(window, exitButton, "EXIT", false, true, mousePosition);
 
     constexpr float boardX = 550.f;
     constexpr float boardY = 125.f;
