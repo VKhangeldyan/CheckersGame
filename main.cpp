@@ -1,6 +1,7 @@
 #include <iostream>
 #include <string>
 #include <random>
+#include <algorithm>
 #include <SFML/Graphics.hpp>
 
 #include "CheckersGame.hpp"
@@ -8,11 +9,87 @@
 #include "ComputerPlayer.hpp"
 
 
+struct MoveAnimation {
+    bool active = false;
+
+    sf::Vector2f startPosition;
+    sf::Vector2f endPosition;
+    sf::Clock clock;
+
+    Position destination;
+    Position capturedPosition;
+    int capturedPiece = 0;
+    int pieceValue = 0;
+    float duration = 0.2f;
+};
+
+void startMoveAnimation(MoveAnimation& animation, Position from, Position to, int pieceValue,
+                        float squareSize, Position capturedPosition, int capturedPiece) {
+
+                            animation.startPosition = {(from.col + 0.5f) * squareSize, (from.row + 0.5f) * squareSize};
+                            animation.endPosition = {(to.col + 0.5f) * squareSize, (to.row + 0.5f) * squareSize};
+
+                            animation.destination = to;
+                            animation.pieceValue = pieceValue;
+
+                            animation.capturedPosition = capturedPosition;
+                            animation.capturedPiece = capturedPiece;
+
+                            animation.clock.restart();
+                            animation.active = true;
+                         }
+
+
+void drawPiece(sf::RenderWindow& window, int pieceValue, sf::Vector2f center,
+                float radius, bool selected = false) {
+
+                      const bool white = (pieceValue == 1 || pieceValue == 3);
+                      const bool king = (pieceValue == 3 || pieceValue == 4);
+
+                      sf::CircleShape piece(radius, 64);
+                      piece.setOrigin({radius, radius});
+                      piece.setPosition(center);
+
+                      piece.setFillColor(white ? sf::Color(235, 235, 235) : sf::Color(40, 40, 40));
+                      piece.setOutlineThickness(selected ? 5.f : 3.f);
+
+                      if(selected) {
+                        piece.setOutlineColor(sf::Color::Yellow);
+                      } else {
+                        piece.setOutlineColor(white ? sf::Color(180, 180, 180) : sf::Color(15, 15, 15));
+                      }
+
+                      window.draw(piece);
+
+                      if(king) {
+                        const float crownRadius = radius / 2.5f;
+
+                        sf::CircleShape crown(crownRadius, 64);
+                        crown.setOrigin({crownRadius, crownRadius});
+                        crown.setPosition(center);
+                        crown.setFillColor(sf::Color::Transparent);
+                        crown.setOutlineColor(sf::Color(255, 215, 0));
+                        crown.setOutlineThickness(3.f);
+
+                        window.draw(crown);
+                      }
+                } 
+                
+sf::Vector2f getAnimationPosition(const MoveAnimation& animation) {
+    const float progress = std::clamp(animation.clock.getElapsedTime().asSeconds() / animation.duration, 0.f, 1.f);
+
+    return {
+        animation.startPosition.x + (animation.endPosition.x - animation.startPosition.x) * progress,
+        animation.startPosition.y + (animation.endPosition.y - animation.startPosition.y) * progress
+    };
+}     
+
 int main() {
     const float SQUARE_SIZE = 100.0f;
     const float PIECE_RADIUS = 38.0f; 
 
     CheckersGame game;
+    MoveAnimation animation;
 
     sf::RenderWindow window(sf::VideoMode({1100, 800}), "Checkers Game - New Game", sf::Style::Titlebar | sf::Style::Close);
 
@@ -72,6 +149,7 @@ int main() {
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
                 if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
+                    animation.active = false;
                     inMenu = true;
                     window.setTitle("Checkers Game - New Game");
                 } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
@@ -81,6 +159,7 @@ int main() {
                         game.reset();
                     }
                 
+                    animation.active = false;
                     computerClock.restart();
                     window.setTitle("Checkers Game");
                 }
@@ -107,10 +186,15 @@ int main() {
                                 game.reset();
                             }
 
+                            animation.active = false;
                             computerClock.restart();
                             inMenu = false;
                             window.setTitle("Checkers Game");
                         }
+                        continue;
+                    }
+
+                    if(animation.active) {
                         continue;
                     }
 
@@ -125,7 +209,27 @@ int main() {
                         continue;
                     }
 
-                    game.handleSquareClick(row, col);
+                    const Position from = game.getSelectedPiece();
+                    const int movingPiece = game.getPieceAt(from.row, from.col);
+                    const bool emptyTarget = game.getPieceAt(row, col) == 0;
+
+                    Position capturedPosition;
+                    int capturedPiece = 0;
+
+                    const MoveResult result = game.checkMove(from.row, from.col, row, col);
+
+                    if(result.isValid && result.isJump) {
+                        capturedPosition = {result.midRow, result.midCol};
+
+                        capturedPiece = game.getPieceAt(capturedPosition.row, capturedPosition.col);
+                    }
+
+                    const bool accepted = game.handleSquareClick(row, col);
+
+                    if(accepted && emptyTarget && from.row != -1) {
+                        startMoveAnimation(animation, from, {row, col}, movingPiece, 
+                                           SQUARE_SIZE, capturedPosition, capturedPiece);
+                    }
 
                 }
             }
@@ -135,7 +239,11 @@ int main() {
             break;
         }
 
-        const bool computerTurn = !inMenu && !game.isGameOver() &&
+        if(animation.active && animation.clock.getElapsedTime().asSeconds() >= animation.duration) {
+            animation.active = false;
+        }
+
+        const bool computerTurn = !inMenu && !animation.active && !game.isGameOver() &&
                                   activeMode == GameMode::HumanVsComputer &&
                                   game.getCurrentTurn() == computerPlayer;
 
@@ -144,7 +252,25 @@ int main() {
                 const auto move = computer.chooseMove(game);
 
                 if(move.has_value()) {
-                    game.makeMove(move->from, move->to);
+                    const int movingPiece = game.getPieceAt(move->from.row, move->from.col);
+
+                    Position capturedPosition;
+                    int capturedPiece = 0;
+
+                    const MoveResult result = game.checkMove(move->from.row,
+                                                             move->from.col,
+                                                             move->to.row,
+                                                             move->to.col);
+
+                    if(result.isValid && result.isJump) {
+                        capturedPosition = {result.midRow, result.midCol};
+                        capturedPiece = game.getPieceAt(capturedPosition.row, capturedPosition.col);
+                    }
+                
+                    if(game.makeMove(move->from, move->to)) {
+                        startMoveAnimation(animation, move->from, move->to, movingPiece, 
+                                           SQUARE_SIZE, capturedPosition, capturedPiece);
+                    }
                 }
                 computerClock.restart();
             }
@@ -199,51 +325,30 @@ int main() {
 
                 window.draw(square);
 
-                int pieceValue = game.getPieceAt(row, col);
-                if(pieceValue != 0) {
-                    sf::CircleShape piece(PIECE_RADIUS);
+                const int pieceValue = game.getPieceAt(row, col);
+                const bool animatedDestination = animation.active && row == animation.destination.row
+                                                                  && col == animation.destination.col; 
+                if(pieceValue != 0 && !animatedDestination) {
+                    const sf::Vector2f center = {(col + 0.5f) * SQUARE_SIZE, (row + 0.5f) * SQUARE_SIZE};
 
-                    piece.setOrigin({PIECE_RADIUS, PIECE_RADIUS});
-                    piece.setPosition({
-                        col * SQUARE_SIZE + SQUARE_SIZE / 2.0f,
-                        row * SQUARE_SIZE + SQUARE_SIZE / 2.0f
-                    });
+                    const bool isSelected = selected.row == row && selected.col == col;
 
-                    if(pieceValue == 1 || pieceValue == 3) {
-                        piece.setFillColor(whitePiece);
-                        piece.setOutlineThickness(3.0f);
-                        piece.setOutlineColor(sf::Color(180, 180, 180));
-                    } else if(pieceValue == 2 || pieceValue == 4) {
-                        piece.setFillColor(blackPiece);
-                        piece.setOutlineThickness(3.0f);
-                        piece.setOutlineColor(sf::Color(15, 15, 15));
-                    }
-
-                    Position selectedPiece = game.getSelectedPiece();
-                    if(selectedPiece.row == row && selectedPiece.col == col) {
-                        piece.setOutlineThickness(5.0f);
-                        piece.setOutlineColor(sf::Color::Yellow);
-                    }
-
-                    window.draw(piece);
-
-                    if(pieceValue == 3 || pieceValue == 4) {
-    
-                         sf::CircleShape crown(PIECE_RADIUS / 2.5f);
-                         crown.setOrigin({PIECE_RADIUS / 2.5f, PIECE_RADIUS / 2.5f});
-                         crown.setPosition({
-                             col * SQUARE_SIZE + SQUARE_SIZE / 2.0f,
-                             row * SQUARE_SIZE + SQUARE_SIZE / 2.0f
-                         });
-                        crown.setFillColor(sf::Color::Transparent);
-                        crown.setOutlineColor(sf::Color(255, 215, 0));
-                        crown.setOutlineThickness(3.0f);
-                    
-                        window.draw(crown);
-                         
-                    }
+                    drawPiece(window, pieceValue, center, PIECE_RADIUS, isSelected);
                 }
             }
+        }
+
+        if(animation.active) {
+            if(animation.capturedPiece != 0) {
+                const sf::Vector2f capturedCenter = {
+                    (animation.capturedPosition.col + 0.5f) * SQUARE_SIZE,
+                    (animation.capturedPosition.row + 0.5f) * SQUARE_SIZE
+                };
+
+                drawPiece(window, animation.capturedPiece, capturedCenter, PIECE_RADIUS);
+            }
+
+            drawPiece(window, animation.pieceValue, getAnimationPosition(animation), PIECE_RADIUS);
         }
 
         if(game.isGameOver()) {
