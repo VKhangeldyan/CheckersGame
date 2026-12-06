@@ -76,7 +76,8 @@ Difficulty MainMenu::getDifficulty() const {
 }
 
 bool MainMenu::canStart() const {
-    return gameMode == GameMode::HumanVsHuman || difficulty == Difficulty::Easy;
+    return gameMode == GameMode::HumanVsHuman || difficulty == Difficulty::Easy
+                                              || difficulty == Difficulty::Medium;
 }
 
 MenuAction MainMenu::handleClick(sf::Vector2f position) {
@@ -204,9 +205,9 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
     drawCenteredText(
         window,
         computer
-            ? (difficulty == Difficulty::Easy ?
-                "Your color will be chosen randomly." :
-                 "Medium and Hard: coming next.") :
+            ? (difficulty == Difficulty::Hard ?
+                "Hard: coming next." :
+                 "Your color will be chosen randomly.") :
                "Two players on this computer.",
         17,
         {250.f, 557.f},

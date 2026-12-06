@@ -11,9 +11,12 @@ class ComputerPlayer {
       ComputerPlayer();
 
       std::optional<Move> chooseMove(const CheckersGame& game);
+      std::optional<Move> chooseMediumMove(const CheckersGame& game);
 
     private:
        std::mt19937 generator;
+       int evaluateBoard(const CheckersGame& game, int computerPlayer) const;
+       int minimax(const CheckersGame& game, int depth, int computerPlayer) const;
 };
 
 #endif

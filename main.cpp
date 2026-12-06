@@ -2,6 +2,7 @@
 #include <string>
 #include <random>
 #include <algorithm>
+#include <optional>
 #include <SFML/Graphics.hpp>
 
 #include "CheckersGame.hpp"
@@ -114,6 +115,7 @@ int main() {
     sf::Clock computerClock;
 
     GameMode activeMode = GameMode::HumanVsHuman;
+    Difficulty activeDifficulty = Difficulty::Easy;
     int humanPlayer = 1;
     int computerPlayer = 2;
 
@@ -174,6 +176,7 @@ int main() {
                             window.close();
                         } else if(action == MenuAction::Start) {
                             activeMode = menu.getGameMode();
+                            activeDifficulty = menu.getDifficulty();
 
                             if(activeMode == GameMode::HumanVsComputer) {
                                 std::uniform_int_distribution<int> colorDistribution(1, 2);
@@ -247,9 +250,16 @@ int main() {
                                   activeMode == GameMode::HumanVsComputer &&
                                   game.getCurrentTurn() == computerPlayer;
 
+
         if(computerTurn) {
             if(computerClock.getElapsedTime().asSeconds() >= 0.9f) {
-                const auto move = computer.chooseMove(game);
+                std::optional<Move> move;
+
+                if(activeDifficulty == Difficulty::Easy) {
+                    move = computer.chooseMove(game);
+                } else if(activeDifficulty == Difficulty::Medium) {
+                    move = computer.chooseMediumMove(game);
+                }
 
                 if(move.has_value()) {
                     const int movingPiece = game.getPieceAt(move->from.row, move->from.col);
