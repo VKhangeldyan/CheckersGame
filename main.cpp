@@ -259,6 +259,8 @@ int main() {
                     move = computer.chooseMove(game);
                 } else if(activeDifficulty == Difficulty::Medium) {
                     move = computer.chooseMediumMove(game);
+                } else if(activeDifficulty == Difficulty::Hard) {
+                    move = computer.chooseHardMove(game);
                 }
 
                 if(move.has_value()) {

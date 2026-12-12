@@ -116,3 +116,83 @@ std::optional<Move> ComputerPlayer::chooseMediumMove(const CheckersGame& game) {
 
     return bestMoves[dis(generator)];
 }
+
+int ComputerPlayer::minimaxAlphaBeta(const CheckersGame& game, int depth, int computerPlayer, int alpha, int beta) const {
+      if(depth == 0 || game.isGameOver()) {
+        return evaluateBoard(game, computerPlayer);
+      }
+
+      const auto moves = game.getAllValidMoves();
+
+      if(moves.empty()) {
+        return evaluateBoard(game, computerPlayer);
+      }
+
+      const bool maximizing = game.getCurrentTurn() == computerPlayer;
+      int bestScore = maximizing ? -100000 : 100000;
+
+      for(const Move& move : moves) {
+        CheckersGame nextGame = game;
+
+        nextGame.makeMove(move.from, move.to);
+
+        const bool turnChanged = nextGame.getCurrentTurn() != game.getCurrentTurn();
+        const int nextDepth = depth - (turnChanged ? 1 : 0);
+
+        const int score = minimaxAlphaBeta(nextGame, nextDepth, computerPlayer, alpha, beta);
+
+        if(maximizing) {
+            bestScore = std::max(bestScore, score);
+            alpha = std::max(alpha, bestScore);
+        } else {
+            bestScore = std::min(bestScore, score);
+            beta = std::min(beta, bestScore);
+        }
+
+        if(alpha >= beta) {
+            break;
+        }
+      }
+
+      return bestScore;
+}
+
+std::optional<Move> ComputerPlayer::chooseHardMove(const CheckersGame& game) {
+    const auto moves = game.getAllValidMoves();
+
+    if(moves.empty()) {
+        return std::nullopt;
+    }
+
+    const int computerPlayer = game.getCurrentTurn();
+    const int depth = 5;
+    int bestScore = -100000;
+
+    std::vector<Move> bestMoves;
+
+    for(const Move& move : moves) {
+        CheckersGame nextGame = game;
+        nextGame.makeMove(move.from, move.to);
+
+        int nextDepth = depth;
+
+        if(nextGame.getCurrentTurn() != game.getCurrentTurn()) {
+            nextDepth--;
+        }
+
+        const int score = minimaxAlphaBeta(nextGame, nextDepth, computerPlayer, -100000, 100000);
+
+        if(score > bestScore) {
+            bestScore = score;
+            bestMoves.clear();
+            bestMoves.push_back(move);
+
+        } else if(score == bestScore) {
+            bestMoves.push_back(move);
+        }
+    }
+
+    std::uniform_int_distribution<size_t> dis(0, bestMoves.size() - 1);
+
+    return bestMoves[dis(generator)];
+}
