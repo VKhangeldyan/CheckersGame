@@ -203,6 +203,11 @@ int main() {
     restartText.setPosition({825.0f, 710.0f});
     restartText.setFillColor(sf::Color(180, 180, 180));
 
+    sf::Text playerInfoText(font, "", 20);
+    playerInfoText.setPosition({825.f, 340.f});
+    playerInfoText.setFillColor(sf::Color(240, 217, 181));
+    playerInfoText.setLineSpacing(1.4f);
+
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
             if(event->is<sf::Event::Closed>()) {
@@ -425,7 +430,8 @@ int main() {
                 if(pieceValue != 0 && !animatedDestination) {
                     const sf::Vector2f center = {(col + 0.5f) * SQUARE_SIZE, (row + 0.5f) * SQUARE_SIZE};
 
-                    const bool isSelected = selected.row == row && selected.col == col;
+                    const bool isSelected = selected.row == row && selected.col == col &&
+                                            (activeMode == GameMode::HumanVsHuman || game.getCurrentTurn() == humanPlayer);
 
                     drawPiece(window, pieceValue, center, PIECE_RADIUS, isSelected);
                 }
@@ -442,7 +448,11 @@ int main() {
                 drawPiece(window, animation.capturedPiece, capturedCenter, PIECE_RADIUS);
             }
 
-            drawPiece(window, animation.pieceValue, getAnimationPosition(animation), PIECE_RADIUS);
+            const bool highlightMovingPiece = activeMode == GameMode::HumanVsHuman ||
+                                              animation.pieceValue == humanPlayer ||
+                                              animation.pieceValue == humanPlayer + 2;
+
+            drawPiece(window, animation.pieceValue, getAnimationPosition(animation), PIECE_RADIUS, highlightMovingPiece);
         }
 
         if(game.isGameOver()) {
@@ -464,11 +474,37 @@ int main() {
         whiteCountText.setString("White pieces: " + std::to_string(game.getPieceCount(1)));
         blackCountText.setString("Black pieces: " + std::to_string(game.getPieceCount(2)));
 
+        if(activeMode == GameMode::HumanVsComputer) {
+            std::string level;
+
+            if(activeDifficulty == Difficulty::Easy) {
+                level = "Easy";
+            } else if(activeDifficulty == Difficulty::Medium) {
+                level = "Medium";
+            } else {
+                level = "Hard";
+            }
+
+            std::string info = "You: ";
+            info += humanPlayer == 1 ? "White" : "Black";
+
+            info += "\nComputer: ";
+            info += computerPlayer == 1 ? "White" : "Black";
+
+            info += "\nDifficulty: ";
+            info += level;
+
+            playerInfoText.setString(info);
+        } else {
+            playerInfoText.setString("Human vs Human");
+        }
+
         window.draw(infoPanel);
         window.draw(heading);
         window.draw(turnText);
         window.draw(whiteCountText);
         window.draw(blackCountText);
+        window.draw(playerInfoText);
         window.draw(restartText);
 
         window.display();
