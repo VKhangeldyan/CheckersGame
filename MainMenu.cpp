@@ -13,7 +13,8 @@ const sf::FloatRect easyButton({40.f, 465.f}, {130.f, 54.f});
 const sf::FloatRect mediumButton({185.f, 465.f}, {130.f, 54.f});
 const sf::FloatRect hardButton({330.f, 465.f}, {130.f, 54.f});
 const sf::FloatRect startButton({40.f, 606.f}, {420.f, 70.f});
-const sf::FloatRect exitButton({140.f, 696.f}, {220.f, 44.f});
+const sf::FloatRect rulesButton({40.f, 696.f}, {200.f, 44.f});
+const sf::FloatRect exitButton({260.f, 696.f}, {200.f, 44.f});
 
 void drawRoundedRectangle(
     sf::RenderWindow& window,
@@ -96,6 +97,10 @@ MenuAction MainMenu::handleClick(sf::Vector2f position) {
 
     if(startButton.contains(position) && canStart()) {
         return MenuAction::Start;
+    }
+
+    if(rulesButton.contains(position)) {
+        return MenuAction::Rules;
     }
 
     if(exitButton.contains(position)) {
@@ -211,7 +216,7 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
     );
 
     drawButton(window, startButton, "START GAME", true, canStart(), mousePosition);
-
+    drawButton(window, rulesButton, "RULES", false, true, mousePosition);
     drawButton(window, exitButton, "EXIT", false, true, mousePosition);
 
     constexpr float boardX = 550.f;

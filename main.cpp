@@ -83,7 +83,65 @@ sf::Vector2f getAnimationPosition(const MoveAnimation& animation) {
         animation.startPosition.x + (animation.endPosition.x - animation.startPosition.x) * progress,
         animation.startPosition.y + (animation.endPosition.y - animation.startPosition.y) * progress
     };
-}     
+}
+
+void drawRules(sf::RenderWindow& window, const sf::Font& font, const sf::FloatRect& backBounds, sf::Vector2f mousePosition) {
+    sf::Text title(font, "GAME RULES", 36);
+    title.setPosition({70.f, 45.f});
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(sf::Color(240, 217, 181));
+
+    sf::Text text(font,
+        "White always moves first. Each player starts with 12 pieces.\n"
+        "\n"
+        "A regular piece moves one square diagonally forward.\n"
+        "It captures forward or backward by jumping over an enemy piece.\n"
+        "The landing square must be empty.\n"
+        "\n"
+        "Capturing is mandatory. If another capture is available after a jump,\n"
+        "you must continue with the same piece.\n"
+        "\n"
+        "A piece becomes a king when it reaches the opposite end of the board.\n"
+        "A king can move any number of empty squares diagonally,\n"
+        "both forward and backward.\n"
+        "In one jump, a king can capture one enemy piece and land beyond it.\n"
+        "\n"
+        "You win if your opponent has no pieces or no legal moves left.\n",
+         20
+    );
+
+    text.setPosition({70.f, 120.f});
+    text.setLineSpacing(1.3f);
+    text.setFillColor(sf::Color(235, 235, 235));
+
+    const bool hovered = backBounds.contains(mousePosition);
+
+    sf::RectangleShape backButton(backBounds.size);
+    backButton.setPosition(backBounds.position);
+
+    backButton.setFillColor(hovered ? sf::Color(255, 232, 196) : sf::Color(240, 217, 181));
+
+    sf::Text backText(font, "BACK", 22);
+    backText.setStyle(sf::Text::Bold);
+    backText.setFillColor(sf::Color(35, 39, 47));
+
+    const sf::FloatRect textBounds = backText.getLocalBounds();
+
+    backText.setOrigin({
+        textBounds.position.x + textBounds.size.x / 2.f,
+        textBounds.position.y + textBounds.size.y / 2.f
+    });
+
+    backText.setPosition({
+        backBounds.position.x + backBounds.size.x / 2.f,
+        backBounds.position.y + backBounds.size.y / 2.f
+    });
+
+    window.draw(title);
+    window.draw(text);
+    window.draw(backButton);
+    window.draw(backText);
+}
 
 int main() {
     const float SQUARE_SIZE = 100.0f;
@@ -110,6 +168,9 @@ int main() {
 
     MainMenu menu(font);
     bool inMenu = true;
+    bool showingRules = false;
+
+    const sf::FloatRect backBounds({70.f, 700.f}, {220.f, 50.f});
 
     ComputerPlayer computer;
     sf::Clock computerClock;
@@ -150,7 +211,10 @@ int main() {
             }
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
-                if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
+                if(keyPressed->code == sf::Keyboard::Key::Escape && showingRules) {
+                    showingRules = false;
+                    window.setTitle("Checkers Game - New Game");
+                } else if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
                     animation.active = false;
                     inMenu = true;
                     window.setTitle("Checkers Game - New Game");
@@ -171,9 +235,21 @@ int main() {
                 if(mousePressed->button == sf::Mouse::Button::Left) {
                     if(inMenu) {
                         const sf::Vector2f click = window.mapPixelToCoords(mousePressed->position);
+
+                        if(showingRules) {
+                            if(backBounds.contains(click)) {
+                                showingRules = false;
+                                window.setTitle("Checkers Game - New Game");
+                            }
+                            continue;
+                        }
+                        
                         const MenuAction action = menu.handleClick(click);
                         if(action == MenuAction::Exit) {
                             window.close();
+                        } else if(action == MenuAction::Rules) {
+                            showingRules = true;
+                            window.setTitle("Checkers Game - Rules");
                         } else if(action == MenuAction::Start) {
                             activeMode = menu.getGameMode();
                             activeDifficulty = menu.getDifficulty();
@@ -302,7 +378,13 @@ int main() {
 
         if(inMenu) {
             const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-            menu.draw(window, mouse);
+
+            if(showingRules) {
+                drawRules(window, font, backBounds, mouse);
+            } else {
+                menu.draw(window, mouse);
+            }
+            
             window.display();
             continue;
         }

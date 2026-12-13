@@ -5,7 +5,7 @@
 
 enum class GameMode { HumanVsHuman, HumanVsComputer };
 enum class Difficulty { Easy, Medium, Hard };
-enum class MenuAction { None, Start, Exit };
+enum class MenuAction { None, Start, Rules, Exit };
 
 class MainMenu {
 public:
