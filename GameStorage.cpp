@@ -1,0 +1,119 @@
+#include <fstream>
+#include "GameStorage.hpp"
+
+
+bool saveGame(const std::string& filename, const CheckersGame& game, const GameSettings& settings) {
+    std::ofstream file(filename);
+
+    if(!file.is_open()) {
+        return false;
+    }
+
+    const CheckersGame::State state = game.getState();
+
+    file << "Checkers_Save 1\n";
+
+    file << static_cast<int>(settings.mode) << ' ' << static_cast<int>(settings.difficulty) << '\n';
+    file << settings.humanPlayer << ' ' << settings.computerPlayer << '\n';
+    file << state.whiteAtBottom << ' ' << state.currentTurn << '\n';
+    file << state.selectedPiece.row << ' ' << state.selectedPiece.col << ' ' << state.multiJump << '\n';
+    file << state.gameOver << ' ' << state.winner << '\n';
+
+    for(int row = 0; row < CheckersGame::BOARD_SIZE; row++) {
+        for(int col = 0; col < CheckersGame::BOARD_SIZE; col++) {
+            file << state.board[row][col] << ' ';
+        }
+
+        file << '\n';
+    }
+
+    file.close();
+
+    return !file.fail();
+}
+
+bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& settings) {
+    std::ifstream file(filename);
+
+    if(!file.is_open()) {
+        return false;
+    }
+
+    std::string header;
+    int version = 0;
+
+    if(!(file >> header >> version)) {
+        return false;
+    }
+
+    if(header != "Checkers_Save" || version != 1) {
+        return false;
+    }
+
+    int mode = 0;
+    int difficulty = 0;
+
+    GameSettings loadedSettings;
+    CheckersGame::State state;
+
+    if(!(file >> mode >> difficulty
+                >> loadedSettings.humanPlayer
+                >> loadedSettings.computerPlayer
+                >> state.whiteAtBottom
+                >> state.currentTurn
+                >> state.selectedPiece.row
+                >> state.selectedPiece.col
+                >> state.multiJump
+                >> state.gameOver
+                >> state.winner)) {
+
+                    return false;
+                }
+        
+    if(mode < 0 || mode > 1 || difficulty < 0 || difficulty > 2) {
+         return false;
+    }
+
+    if(loadedSettings.humanPlayer != 1 && loadedSettings.humanPlayer != 2) {
+        return false;
+    }
+
+    if(loadedSettings.computerPlayer != 3 - loadedSettings.humanPlayer) {
+        return false;
+    }
+
+    loadedSettings.mode = static_cast<GameMode>(mode);
+    loadedSettings.difficulty = static_cast<Difficulty>(difficulty);
+
+    if(loadedSettings.mode == GameMode::HumanVsComputer &&
+        state.whiteAtBottom != (loadedSettings.humanPlayer == 1)) {
+            return false;
+        }
+
+    for(int row = 0; row < CheckersGame::BOARD_SIZE; row++) {
+        for(int col = 0; col < CheckersGame::BOARD_SIZE; col++) {
+            if(!(file >> state.board[row][col])) {
+                return false;
+            }
+        }
+    }
+
+    file >> std::ws;
+
+    if(!file.eof()) {
+        return false;
+    }
+
+    if(!game.setState(state)) {
+        return false;
+    }
+
+    settings = loadedSettings;
+    return true;
+}
+
+bool hasSavedGame(const std::string& filename) {
+    std::ifstream file(filename);
+
+    return file.is_open();
+}

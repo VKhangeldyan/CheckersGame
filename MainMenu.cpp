@@ -12,9 +12,10 @@ const sf::FloatRect computerButton({40.f, 338.f}, {420.f, 60.f});
 const sf::FloatRect easyButton({40.f, 465.f}, {130.f, 54.f});
 const sf::FloatRect mediumButton({185.f, 465.f}, {130.f, 54.f});
 const sf::FloatRect hardButton({330.f, 465.f}, {130.f, 54.f});
-const sf::FloatRect startButton({40.f, 606.f}, {420.f, 70.f});
-const sf::FloatRect rulesButton({40.f, 696.f}, {200.f, 44.f});
-const sf::FloatRect exitButton({260.f, 696.f}, {200.f, 44.f});
+const sf::FloatRect startButton({40.f, 595.f}, {420.f, 60.f});
+const sf::FloatRect continueButton({40.f, 670.f}, {420.f, 50.f});
+const sf::FloatRect rulesButton({40.f, 735.f}, {200.f, 44.f});
+const sf::FloatRect exitButton({260.f, 735.f}, {200.f, 44.f});
 
 void drawRoundedRectangle(
     sf::RenderWindow& window,
@@ -80,6 +81,10 @@ bool MainMenu::canStart() const {
     return true;
 }
 
+void MainMenu::setContinueAvailable(bool available) {
+    continueAvailable = available;
+}
+
 MenuAction MainMenu::handleClick(sf::Vector2f position) {
     if(humanButton.contains(position)) {
         gameMode = GameMode::HumanVsHuman;
@@ -97,6 +102,10 @@ MenuAction MainMenu::handleClick(sf::Vector2f position) {
 
     if(startButton.contains(position) && canStart()) {
         return MenuAction::Start;
+    }
+
+    if(continueAvailable && continueButton.contains(position)) {
+        return MenuAction::Continue;
     }
 
     if(rulesButton.contains(position)) {
@@ -148,17 +157,14 @@ void MainMenu::drawButton(
     sf::Vector2f mousePosition
 ) const {
     const bool hovered = enabled && bounds.contains(mousePosition);
-
     const bool filled = selected || hovered;
 
     const sf::Color fill = !enabled ? sf::Color(224, 206, 179) : (filled ? background : beige);
-
     const sf::Color outline = enabled ? background : sf::Color(173, 154, 128);
 
     drawRoundedRectangle(window, bounds, 12.f, fill, outline, 2.f);
 
     const sf::Color textColor = !enabled ? sf::Color(145, 133, 117) : (filled ? beige : background);
-
     const unsigned int size = bounds.size.x < 150.f ? 21u : 26u;
 
     drawCenteredText(
@@ -216,6 +222,7 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
     );
 
     drawButton(window, startButton, "START GAME", true, canStart(), mousePosition);
+    drawButton(window, continueButton, "CONTINUE GAME", false, continueAvailable, mousePosition);
     drawButton(window, rulesButton, "RULES", false, true, mousePosition);
     drawButton(window, exitButton, "EXIT", false, true, mousePosition);
 
@@ -271,15 +278,12 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
         const bool white = position[2] == 1;
 
         piece.setFillColor(white ? sf::Color(235, 235, 235) : sf::Color(36, 36, 36));
-
         piece.setOutlineThickness(2.f);
-
         piece.setOutlineColor(white ? sf::Color(170, 170, 170) : sf::Color(12, 12, 12));
 
         window.draw(piece);
     }
 
     drawCenteredText(window, "Your next challenge awaits", 24, {800.f, 686.f}, beige, true);
-
     drawCenteredText(window, "C++ / SFML", 16, {800.f, 742.f}, muted);
 }

@@ -40,6 +40,19 @@ class CheckersGame {
        std::vector<Position> getValidMoves(int row, int col) const;
        std::vector<Move> getAllValidMoves() const;
 
+       struct State {
+          int board[BOARD_SIZE][BOARD_SIZE]{};
+          bool whiteAtBottom = true;
+          int currentTurn = 1;
+          Position selectedPiece;
+          bool multiJump = false;
+          bool gameOver = false;
+          int winner = 0;
+       };
+
+       State getState() const;
+       bool setState(const State& state);
+
     private:
        Position selectedPiece;
        bool whiteAtBottom, multiJump, gameOver;

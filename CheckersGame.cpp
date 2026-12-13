@@ -391,3 +391,106 @@ bool CheckersGame::isGameOver() const {
 int CheckersGame::getWinner() const {
     return winner;
 }
+
+CheckersGame::State CheckersGame::getState() const {
+    State state;
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            state.board[row][col] = board[row][col];
+        }
+    }
+
+    state.whiteAtBottom = whiteAtBottom;
+    state.currentTurn = currentTurn;
+    state.selectedPiece = selectedPiece;
+    state.multiJump = multiJump;
+    state.gameOver = gameOver;
+    state.winner = winner;
+
+    return state;
+}
+
+bool CheckersGame::setState(const State& state) {
+    if(state.currentTurn != 1 && state.currentTurn != 2) {
+        return false;
+    }
+
+    if(state.winner < 0 || state.winner > 2) {
+        return false;
+    }
+
+    CheckersGame loaded = *this;
+
+    int whiteCount = 0;
+    int blackCount = 0;
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            const int piece = state.board[row][col];
+
+            if(piece < 0 || piece > 2) {
+                return false;
+            }
+
+            if(piece != 0 && (row + col) % 2 == 0) {
+                return false;
+            }
+
+            if(piece == 1 || piece == 3) {
+                whiteCount++;
+            } else if(piece == 2 || piece == 4) {
+                blackCount++;
+            }
+
+            loaded.board[row][col] = piece;
+        }
+    }
+
+    if(whiteCount > 12 || blackCount > 12 || whiteCount + blackCount == 0) {
+        return false;
+    }
+
+    loaded.whiteAtBottom = state.whiteAtBottom;
+    loaded.topPiece = state.whiteAtBottom ? 2 : 1;
+    loaded.bottomPiece = state.whiteAtBottom ? 1 : 2;
+    loaded.currentTurn = state.currentTurn;
+    loaded.selectedPiece = state.selectedPiece;
+    loaded.multiJump = state.multiJump;
+
+    const Position selected = state.selectedPiece;
+    const bool noSelection = selected.row == -1 && selected.col == -1;
+
+    if(!noSelection) {
+        if(selected.row < 0 || selected.row >= BOARD_SIZE || selected.col < 0 || selected.col >= BOARD_SIZE) {
+            return false;
+        }
+
+        const int piece = loaded.board[selected.row][selected.col];
+
+        if(piece != state.currentTurn && piece != state.currentTurn + 2) {
+            return false;
+        }
+    }
+
+        if(state.multiJump) {
+            if(state.gameOver || noSelection) {
+                return false;
+            }
+
+            if(!loaded.canJumpFrom(selected.row, selected.col)) {
+                return false;
+            }
+        }
+
+        loaded.gameOver = false;
+        loaded.winner = 0;
+        loaded.checkWinner();
+
+        if(loaded.gameOver != state.gameOver || loaded.winner != state.winner) {
+            return false;
+        }
+
+        *this = loaded;
+        return true;
+}

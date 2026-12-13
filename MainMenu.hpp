@@ -2,10 +2,16 @@
 #define MAIN_MENU_HPP
 
 #include <SFML/Graphics.hpp>
+#include "GameSettings.hpp"
 
-enum class GameMode { HumanVsHuman, HumanVsComputer };
-enum class Difficulty { Easy, Medium, Hard };
-enum class MenuAction { None, Start, Rules, Exit };
+
+enum class MenuAction { 
+    None,
+    Start,
+    Continue,
+    Rules,
+    Exit
+};
 
 class MainMenu {
 public:
@@ -16,6 +22,8 @@ public:
 
     GameMode getGameMode() const;
     Difficulty getDifficulty() const;
+
+    void setContinueAvailable(bool available);
 
 private:
     const sf::Font& font;
@@ -29,6 +37,8 @@ private:
     void drawCenteredText(sf::RenderWindow& window, const char* text,
                           unsigned int size, sf::Vector2f center,
                           sf::Color color, bool bold = false) const;
+
+    bool continueAvailable = false;
 };
 
 #endif

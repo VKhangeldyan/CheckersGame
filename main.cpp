@@ -8,6 +8,8 @@
 #include "CheckersGame.hpp"
 #include "MainMenu.hpp"
 #include "ComputerPlayer.hpp"
+#include "GameSettings.hpp"
+#include "GameStorage.hpp"
 
 
 struct MoveAnimation {
@@ -199,14 +201,48 @@ int main() {
     sf::Text blackCountText(font, "", 24);
     blackCountText.setPosition({825.0f, 250.0f});
 
-    sf::Text restartText(font, "R - Restart\nEsc - Menu", 18);
-    restartText.setPosition({825.0f, 710.0f});
+    sf::Text restartText(font, "R - Restart\nEsc - Menu\nS - Save\nL - Load", 18);
+    restartText.setPosition({825.0f, 660.0f});
     restartText.setFillColor(sf::Color(180, 180, 180));
 
     sf::Text playerInfoText(font, "", 20);
     playerInfoText.setPosition({825.f, 340.f});
     playerInfoText.setFillColor(sf::Color(240, 217, 181));
     playerInfoText.setLineSpacing(1.4f);
+
+    sf::Text saveStatusText(font, "", 22);
+    saveStatusText.setPosition({825.f, 610.f});
+    sf::Clock saveStatusClock;
+
+    auto loadSaveGame = [&]() {
+        GameSettings settings;
+
+        const bool loaded = loadGame("saveGame.txt", game, settings);
+
+        if(loaded) {
+            activeMode = settings.mode;
+            activeDifficulty = settings.difficulty;
+            humanPlayer = settings.humanPlayer;
+            computerPlayer = settings.computerPlayer;
+
+            animation.active = false;
+            showingRules = false;
+            inMenu = false;
+
+            computerClock.restart();
+            window.setTitle("Checkers Game");
+
+            saveStatusText.setString("Game loaded");
+            saveStatusText.setFillColor(sf::Color::Green);
+        } else {
+            saveStatusText.setString("Could not load");
+            saveStatusText.setFillColor(sf::Color::Red);
+        }
+
+        saveStatusClock.restart();
+    };
+
+    menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
 
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
@@ -216,13 +252,49 @@ int main() {
             }
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
+                if(keyPressed->code == sf::Keyboard::Key::S) {
+                    if(!inMenu && !animation.active) {
+                        GameSettings settings;
+
+                        settings.mode = activeMode;
+                        settings.difficulty = activeDifficulty;
+                        settings.humanPlayer = humanPlayer;
+                        settings.computerPlayer = computerPlayer;
+
+                        const bool saved = saveGame("saveGame.txt", game, settings);
+
+                        if(saved) {
+                            saveStatusText.setString("Game saved");
+                            saveStatusText.setFillColor(sf::Color::Green);
+                        } else {
+                            saveStatusText.setString("Could not save");
+                            saveStatusText.setFillColor(sf::Color::Red);
+                        }
+
+                        saveStatusClock.restart();
+                    }
+
+                    continue;
+                }
+
+                if(keyPressed->code == sf::Keyboard::Key::L) {
+                    if(!animation.active) {
+                       loadSaveGame();
+                    }
+
+                    continue;
+                }
+
                 if(keyPressed->code == sf::Keyboard::Key::Escape && showingRules) {
                     showingRules = false;
                     window.setTitle("Checkers Game - New Game");
                 } else if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
                     animation.active = false;
                     inMenu = true;
+
+                    menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
                     window.setTitle("Checkers Game - New Game");
+                    
                 } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
                     if(activeMode == GameMode::HumanVsComputer) {
                         game.reset(humanPlayer);
@@ -252,6 +324,8 @@ int main() {
                         const MenuAction action = menu.handleClick(click);
                         if(action == MenuAction::Exit) {
                             window.close();
+                        } else if(action == MenuAction::Continue) {
+                            loadSaveGame();  
                         } else if(action == MenuAction::Rules) {
                             showingRules = true;
                             window.setTitle("Checkers Game - Rules");
@@ -389,6 +463,12 @@ int main() {
             } else {
                 menu.draw(window, mouse);
             }
+
+            saveStatusText.setPosition({550.f, 760.f});
+
+            if(saveStatusClock.getElapsedTime().asSeconds() < 3.f) {
+                window.draw(saveStatusText);
+            }
             
             window.display();
             continue;
@@ -506,6 +586,12 @@ int main() {
         window.draw(blackCountText);
         window.draw(playerInfoText);
         window.draw(restartText);
+
+        saveStatusText.setPosition({825.f, 610.f});
+
+        if(saveStatusClock.getElapsedTime().asSeconds() < 3.f) {
+            window.draw(saveStatusText);
+        }
 
         window.display();
     }
