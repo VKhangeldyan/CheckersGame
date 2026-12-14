@@ -429,7 +429,7 @@ bool CheckersGame::setState(const State& state) {
         for(int col = 0; col < BOARD_SIZE; col++) {
             const int piece = state.board[row][col];
 
-            if(piece < 0 || piece > 2) {
+            if(piece < 0 || piece > 4) {
                 return false;
             }
 
@@ -494,3 +494,27 @@ bool CheckersGame::setState(const State& state) {
         *this = loaded;
         return true;
 }
+
+std::string CheckersGame::getSquareName(Position position) const {
+    if(position.row < 0 || position.row >= BOARD_SIZE ||
+       position.col < 0 || position.col >= BOARD_SIZE) {
+           return "";
+       }
+
+       int column;
+       int rank;
+
+       if(whiteAtBottom) {
+           column = position.col;
+           rank = BOARD_SIZE - position.row;
+       } else {
+           column = BOARD_SIZE - 1 - position.col;
+           rank = position.row + 1;
+       }
+
+       std::string name;
+       name += static_cast<char>('a' + column);
+       name += std::to_string(rank);
+
+       return name;
+    }

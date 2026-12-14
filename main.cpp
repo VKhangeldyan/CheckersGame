@@ -33,10 +33,17 @@ struct MoveAnimation {
 };
 
 void startMoveAnimation(MoveAnimation& animation, Position from, Position to, int pieceValue,
-                        float squareSize, Position capturedPosition, int capturedPiece) {
+                        float squareSize, Position capturedPosition, int capturedPiece, float boardOffset) {
 
-                            animation.startPosition = {(from.col + 0.5f) * squareSize, (from.row + 0.5f) * squareSize};
-                            animation.endPosition = {(to.col + 0.5f) * squareSize, (to.row + 0.5f) * squareSize};
+                            animation.startPosition = {
+                                    boardOffset + (from.col + 0.5f) * squareSize,
+                                    boardOffset + (from.row + 0.5f) * squareSize
+                            };
+
+                            animation.endPosition = {
+                                   boardOffset + (to.col + 0.5f) * squareSize,
+                                   boardOffset + (to.row + 0.5f) * squareSize
+                            };
 
                             animation.destination = to;
                             animation.pieceValue = pieceValue;
@@ -214,10 +221,49 @@ void drawConfirmation(
     drawChoice(noBounds, "NO");
 }
 
+void drawBoardCoordinates(
+    sf::RenderWindow& window,
+    const sf::Font& font,
+    const CheckersGame& game,
+    float squareSize,
+    float boardOffset
+) {
+     auto drawLabel = [&](const std::string& value, sf::Vector2f center) {
+        sf::Text label(font, value, 16);
+        label.setFillColor(sf::Color(240, 217, 181));
+
+        const sf::FloatRect bounds = label.getLocalBounds();
+
+        label.setOrigin({
+            bounds.position.x + bounds.size.x / 2.f,
+            bounds.position.y + bounds.size.y / 2.f
+        });
+
+        label.setPosition(center);
+        window.draw(label);
+     };
+
+     const float nearEdge = boardOffset / 2.f;
+     const float farEdge = boardOffset + CheckersGame::BOARD_SIZE * squareSize + boardOffset / 2.f;
+
+     for(int i = 0; i < CheckersGame::BOARD_SIZE; i++) {
+        const float center = boardOffset + (i + 0.5f) * squareSize;
+        const std::string column = game.getSquareName({0, i}).substr(0, 1);
+        const std::string rank = game.getSquareName({i, 0}).substr(1);
+
+        drawLabel(column, {center, nearEdge});
+        drawLabel(column, {center, farEdge});
+
+        drawLabel(rank, {nearEdge, center});
+        drawLabel(rank, {farEdge, center});
+     }
+}
+
 
 int main() {
-    const float SQUARE_SIZE = 100.0f;
-    const float PIECE_RADIUS = 38.0f; 
+    const float SQUARE_SIZE = 94.0f;
+    const float PIECE_RADIUS = 35.0f;
+    const float BOARD_OFFSET = 24.f; 
 
     CheckersGame game;
     MoveAnimation animation;
@@ -320,38 +366,45 @@ int main() {
 
 
     auto finishConfirmation = [&](bool confirmed) {
-    const PendingAction action = pendingAction;
+        const PendingAction action = pendingAction;
 
-    pendingAction = PendingAction::None;
-    computerClock.restart();
+        pendingAction = PendingAction::None;
+        computerClock.restart();
 
-    if(!confirmed) {
-        return;
-    }
-
-    animation.active = false;
-
-    if(action == PendingAction::Restart) {
-        if(activeMode == GameMode::HumanVsComputer) {
-            std::uniform_int_distribution<int> dis(1, 2);
-
-            humanPlayer = dis(colorGenerator);
-            computerPlayer = (humanPlayer == 1) ? 2 : 1;
-
-            game.reset(humanPlayer);
-        } else {
-            game.reset();
+        if(!confirmed) {
+            return;
         }
-        window.setTitle("Checkers Game");
-        
-    } else if(action == PendingAction::ReturnToMenu) {
-        showingRules = false;
-        inMenu = true;
 
-        menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
-        window.setTitle("Checkers Game - New Game");
-    }
-};
+        animation.active = false;
+
+        if(action == PendingAction::Restart) {
+            if(activeMode == GameMode::HumanVsComputer) {
+                std::uniform_int_distribution<int> dis(1, 2);
+
+                humanPlayer = dis(colorGenerator);
+                computerPlayer = (humanPlayer == 1) ? 2 : 1;
+
+                game.reset(humanPlayer);
+            } else {
+                game.reset();
+            }
+            window.setTitle("Checkers Game");
+
+        } else if(action == PendingAction::ReturnToMenu) {
+            showingRules = false;
+            inMenu = true;
+
+            menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
+            window.setTitle("Checkers Game - New Game");
+        }
+    };
+
+    sf::RectangleShape boardBackground({800.f, 800.f});
+    boardBackground.setFillColor(sf::Color(52, 46, 40));
+
+    sf::RectangleShape boardDivider({2.f, 800.f});
+    boardDivider.setPosition({798.f, 0.f});
+    boardDivider.setFillColor(sf::Color(181, 136, 99));
 
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
@@ -475,8 +528,16 @@ int main() {
                         continue;
                     }
 
-                    int row = static_cast<int>(mousePressed->position.y / SQUARE_SIZE);
-                    int col = static_cast<int>(mousePressed->position.x / SQUARE_SIZE);
+                    const sf::Vector2f boardClick = window.mapPixelToCoords(mousePressed->position);
+                    const float boardLenght = CheckersGame::BOARD_SIZE * SQUARE_SIZE;
+
+                    if(boardClick.x < BOARD_OFFSET || boardClick.y < BOARD_OFFSET ||
+                       boardClick.x >= BOARD_OFFSET + boardLenght || boardClick.y >= BOARD_OFFSET + boardLenght) {
+                            continue;
+                       }
+
+                    int row = static_cast<int>((boardClick.y - BOARD_OFFSET) / SQUARE_SIZE);
+                    int col = static_cast<int>((boardClick.x - BOARD_OFFSET) / SQUARE_SIZE);
 
                     if(row < 0 || row >= CheckersGame::BOARD_SIZE || col < 0 || col >= CheckersGame::BOARD_SIZE) {
                         continue;
@@ -501,7 +562,7 @@ int main() {
 
                     if(accepted && emptyTarget && from.row != -1) {
                         startMoveAnimation(animation, from, {row, col}, movingPiece, 
-                                           SQUARE_SIZE, capturedPosition, capturedPiece);
+                                           SQUARE_SIZE, capturedPosition, capturedPiece, BOARD_OFFSET);
                     }
 
                 }
@@ -552,7 +613,7 @@ int main() {
                 
                     if(game.makeMove(move->from, move->to)) {
                         startMoveAnimation(animation, move->from, move->to, movingPiece, 
-                                           SQUARE_SIZE, capturedPosition, capturedPiece);
+                                           SQUARE_SIZE, capturedPosition, capturedPiece, BOARD_OFFSET);
                     }
                 }
                 computerClock.restart();
@@ -590,6 +651,8 @@ int main() {
             continue;
         }
 
+        window.draw(boardBackground);
+
         sf::Color validMoveColor(106, 176, 76);
 
         Position selected = game.getSelectedPiece();
@@ -603,7 +666,7 @@ int main() {
         for(int row = 0; row < CheckersGame::BOARD_SIZE; row++) {
             for(int col = 0; col < CheckersGame::BOARD_SIZE; col++) {
                 sf::RectangleShape square({SQUARE_SIZE, SQUARE_SIZE});
-                square.setPosition({col * SQUARE_SIZE, row * SQUARE_SIZE});
+                square.setPosition({BOARD_OFFSET + col * SQUARE_SIZE, BOARD_OFFSET + row * SQUARE_SIZE});
 
                 if((row + col) % 2 != 0) {
                     square.setFillColor(darkColor);
@@ -624,7 +687,7 @@ int main() {
                 const bool animatedDestination = animation.active && row == animation.destination.row
                                                                   && col == animation.destination.col; 
                 if(pieceValue != 0 && !animatedDestination) {
-                    const sf::Vector2f center = {(col + 0.5f) * SQUARE_SIZE, (row + 0.5f) * SQUARE_SIZE};
+                    const sf::Vector2f center = {BOARD_OFFSET + (col + 0.5f) * SQUARE_SIZE, BOARD_OFFSET + (row + 0.5f) * SQUARE_SIZE};
 
                     const bool isSelected = selected.row == row && selected.col == col &&
                                             (activeMode == GameMode::HumanVsHuman || game.getCurrentTurn() == humanPlayer);
@@ -634,11 +697,13 @@ int main() {
             }
         }
 
+        drawBoardCoordinates(window, font, game, SQUARE_SIZE, BOARD_OFFSET);
+
         if(animation.active) {
             if(animation.capturedPiece != 0) {
                 const sf::Vector2f capturedCenter = {
-                    (animation.capturedPosition.col + 0.5f) * SQUARE_SIZE,
-                    (animation.capturedPosition.row + 0.5f) * SQUARE_SIZE
+                    BOARD_OFFSET + (animation.capturedPosition.col + 0.5f) * SQUARE_SIZE,
+                    BOARD_OFFSET + (animation.capturedPosition.row + 0.5f) * SQUARE_SIZE
                 };
 
                 drawPiece(window, animation.capturedPiece, capturedCenter, PIECE_RADIUS);
@@ -696,6 +761,7 @@ int main() {
         }
 
         window.draw(infoPanel);
+        window.draw(boardDivider);
         window.draw(heading);
         window.draw(turnText);
         window.draw(whiteCountText);

@@ -2,6 +2,7 @@
 #define CHECKERS_GAME_HPP
 
 #include <vector>
+#include <string>
 
 struct Position {
     int row = -1,
@@ -39,6 +40,7 @@ class CheckersGame {
        MoveResult checkMove(int startRow, int startCol, int targetRow, int targetCol) const;
        std::vector<Position> getValidMoves(int row, int col) const;
        std::vector<Move> getAllValidMoves() const;
+       std::string getSquareName(Position position) const;
 
        struct State {
           int board[BOARD_SIZE][BOARD_SIZE]{};
