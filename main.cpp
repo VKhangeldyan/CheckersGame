@@ -12,6 +12,12 @@
 #include "GameStorage.hpp"
 
 
+enum class PendingAction {
+    None,
+    Restart,
+    ReturnToMenu
+};
+
 struct MoveAnimation {
     bool active = false;
 
@@ -145,6 +151,70 @@ void drawRules(sf::RenderWindow& window, const sf::Font& font, const sf::FloatRe
     window.draw(backText);
 }
 
+void drawConfirmation(
+    sf::RenderWindow& window,
+    const sf::Font& font,
+    PendingAction action,
+    const sf::FloatRect& yesBounds,
+    const sf::FloatRect& noBounds,
+    sf::Vector2f mousePosition
+) {
+    sf::RectangleShape overlay({1100.f, 800.f});
+    overlay.setFillColor(sf::Color(0, 0, 0, 170));
+    window.draw(overlay);
+
+    sf::RectangleShape panel({600.f, 300.f});
+    panel.setPosition({250.f, 250.f});
+    panel.setFillColor(sf::Color(35, 39, 47));
+    panel.setOutlineColor(sf::Color(240, 217, 181));
+    panel.setOutlineThickness(2.f);
+    window.draw(panel);
+
+    const char* question = action == PendingAction::Restart ? "Restart the game?" : "Return to menu?";
+
+    sf::Text title(font, question, 28);
+    title.setPosition({290.f, 285.f});
+    title.setStyle(sf::Text::Bold);
+    title.setFillColor(sf::Color(240, 217, 181));
+    window.draw(title);
+
+    sf::Text warning(font, "Unsaved progress will be lost!", 22);
+    warning.setPosition({290.f, 350.f});
+    warning.setFillColor(sf::Color(235, 235, 235));
+    window.draw(warning);
+
+    auto drawChoice = [&](const sf::FloatRect& bounds, const char* text) {
+        const bool hovered = bounds.contains(mousePosition);
+
+        sf::RectangleShape button(bounds.size);
+        button.setPosition(bounds.position);
+        button.setFillColor(hovered ? sf::Color(255, 232, 196) : sf::Color(240, 217, 181)); 
+
+        sf::Text label(font, text, 22);
+        label.setStyle(sf::Text::Bold);
+        label.setFillColor(sf::Color(35, 39, 47));
+
+        const sf::FloatRect textBounds = label.getLocalBounds();
+
+        label.setOrigin({
+            textBounds.position.x + textBounds.size.x / 2.f,
+            textBounds.position.y + textBounds.size.y / 2.f
+        });
+
+        label.setPosition({
+            bounds.position.x + bounds.size.x / 2.f,
+            bounds.position.y + bounds.size.y / 2.f
+        });
+
+        window.draw(button);
+        window.draw(label);
+    };
+
+    drawChoice(yesBounds, "YES");
+    drawChoice(noBounds, "NO");
+}
+
+
 int main() {
     const float SQUARE_SIZE = 100.0f;
     const float PIECE_RADIUS = 38.0f; 
@@ -155,6 +225,7 @@ int main() {
     sf::RenderWindow window(sf::VideoMode({1100, 800}), "Checkers Game - New Game", sf::Style::Titlebar | sf::Style::Close);
 
     window.setFramerateLimit(60);
+    window.setKeyRepeatEnabled(false);
 
     sf::Color lightColor(240, 217, 181);
     sf::Color darkColor(181, 136, 99);
@@ -171,8 +242,11 @@ int main() {
     MainMenu menu(font);
     bool inMenu = true;
     bool showingRules = false;
+    PendingAction pendingAction = PendingAction::None;
 
     const sf::FloatRect backBounds({70.f, 700.f}, {220.f, 50.f});
+    const sf::FloatRect yesBounds({330.f, 440.f}, {180.f, 50.f});
+    const sf::FloatRect noBounds({590.f, 440.f}, {180.f, 50.f});
 
     ComputerPlayer computer;
     sf::Clock computerClock;
@@ -244,6 +318,41 @@ int main() {
 
     menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
 
+
+    auto finishConfirmation = [&](bool confirmed) {
+    const PendingAction action = pendingAction;
+
+    pendingAction = PendingAction::None;
+    computerClock.restart();
+
+    if(!confirmed) {
+        return;
+    }
+
+    animation.active = false;
+
+    if(action == PendingAction::Restart) {
+        if(activeMode == GameMode::HumanVsComputer) {
+            std::uniform_int_distribution<int> dis(1, 2);
+
+            humanPlayer = dis(colorGenerator);
+            computerPlayer = (humanPlayer == 1) ? 2 : 1;
+
+            game.reset(humanPlayer);
+        } else {
+            game.reset();
+        }
+        window.setTitle("Checkers Game");
+        
+    } else if(action == PendingAction::ReturnToMenu) {
+        showingRules = false;
+        inMenu = true;
+
+        menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
+        window.setTitle("Checkers Game - New Game");
+    }
+};
+
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
             if(event->is<sf::Event::Closed>()) {
@@ -252,6 +361,13 @@ int main() {
             }
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
+                if(pendingAction != PendingAction::None) {
+                    if(keyPressed->code == sf::Keyboard::Key::Escape) {
+                        finishConfirmation(false);
+                    }
+                    continue;
+                }
+
                 if(keyPressed->code == sf::Keyboard::Key::S) {
                     if(!inMenu && !animation.active) {
                         GameSettings settings;
@@ -289,27 +405,26 @@ int main() {
                     showingRules = false;
                     window.setTitle("Checkers Game - New Game");
                 } else if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
-                    animation.active = false;
-                    inMenu = true;
-
-                    menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
-                    window.setTitle("Checkers Game - New Game");
-                    
+                    pendingAction = PendingAction::ReturnToMenu;
                 } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
-                    if(activeMode == GameMode::HumanVsComputer) {
-                        game.reset(humanPlayer);
-                    } else {
-                        game.reset();
-                    }
-                
-                    animation.active = false;
-                    computerClock.restart();
-                    window.setTitle("Checkers Game");
+                    pendingAction = PendingAction::Restart;
                 }
             }
   
             if(const auto* mousePressed = event->getIf<sf::Event::MouseButtonPressed>()) {
                 if(mousePressed->button == sf::Mouse::Button::Left) {
+                    if(pendingAction != PendingAction::None) {
+                        const sf::Vector2f click = window.mapPixelToCoords(mousePressed->position);
+
+                        if(yesBounds.contains(click)) {
+                            finishConfirmation(true);
+                        } else if(noBounds.contains(click)) {
+                            finishConfirmation(false);
+                        }
+
+                        continue;
+                    }
+
                     if(inMenu) {
                         const sf::Vector2f click = window.mapPixelToCoords(mousePressed->position);
 
@@ -401,7 +516,8 @@ int main() {
             animation.active = false;
         }
 
-        const bool computerTurn = !inMenu && !animation.active && !game.isGameOver() &&
+        const bool computerTurn = !inMenu && pendingAction == PendingAction::None && 
+                                  !animation.active && !game.isGameOver() &&
                                   activeMode == GameMode::HumanVsComputer &&
                                   game.getCurrentTurn() == computerPlayer;
 
@@ -591,6 +707,11 @@ int main() {
 
         if(saveStatusClock.getElapsedTime().asSeconds() < 3.f) {
             window.draw(saveStatusText);
+        }
+
+        if(pendingAction != PendingAction::None) {
+            const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+            drawConfirmation(window, font, pendingAction, yesBounds, noBounds, mouse);
         }
 
         window.display();
