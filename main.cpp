@@ -63,32 +63,80 @@ void drawPiece(sf::RenderWindow& window, int pieceValue, sf::Vector2f center,
                       const bool white = (pieceValue == 1 || pieceValue == 3);
                       const bool king = (pieceValue == 3 || pieceValue == 4);
 
+                      sf::CircleShape shadow(radius + 1.f, 64);
+                      shadow.setOrigin({radius + 1.f, radius + 1.f});
+                      shadow.setPosition({center.x + 1.f, center.y + 3.f});
+                      shadow.setFillColor(sf::Color(0, 0, 0, 65));
+
+                      window.draw(shadow);
+
                       sf::CircleShape piece(radius, 64);
                       piece.setOrigin({radius, radius});
                       piece.setPosition(center);
 
-                      piece.setFillColor(white ? sf::Color(235, 235, 235) : sf::Color(40, 40, 40));
-                      piece.setOutlineThickness(selected ? 5.f : 3.f);
-
-                      if(selected) {
-                        piece.setOutlineColor(sf::Color::Yellow);
-                      } else {
-                        piece.setOutlineColor(white ? sf::Color(180, 180, 180) : sf::Color(15, 15, 15));
-                      }
+                      piece.setFillColor(white ? sf::Color(155, 155, 150) : sf::Color(10, 10, 10));
+                      piece.setOutlineThickness(selected ? 4.f : 1.f);
+                      piece.setOutlineColor(selected ? sf::Color(240, 196, 70) : sf::Color(55, 45, 35));
 
                       window.draw(piece);
 
+                      const float rimRadius = radius - 1.5f;
+
+                      sf::CircleShape rim(rimRadius, 64);
+                      rim.setOrigin({rimRadius, rimRadius});
+                      rim.setPosition({center.x, center.y - 1.f});
+                      rim.setFillColor(white ? sf::Color(252, 250, 243) : sf::Color(72, 72, 70));
+
+                      window.draw(rim);
+
+                      const float faceRadius = radius - 3.f;
+
+                      sf::CircleShape face(faceRadius, 64);
+                      face.setOrigin({faceRadius, faceRadius});
+                      face.setPosition(center);
+                      face.setFillColor(white ? sf::Color(239, 238, 232) : sf::Color(32, 33, 32));
+
+                      window.draw(face);
+
                       if(king) {
-                        const float crownRadius = radius / 2.5f;
+                        const sf::Color gold(235, 185, 55);
 
-                        sf::CircleShape crown(crownRadius, 64);
-                        crown.setOrigin({crownRadius, crownRadius});
-                        crown.setPosition(center);
-                        crown.setFillColor(sf::Color::Transparent);
-                        crown.setOutlineColor(sf::Color(255, 215, 0));
-                        crown.setOutlineThickness(3.f);
+                        auto drawPeak = [&](sf::Vector2f left, sf::Vector2f tip, sf::Vector2f right) {
+                            sf::ConvexShape peak;
+                            peak.setPointCount(3);
+                            peak.setPoint(0, left);
+                            peak.setPoint(1, tip);
+                            peak.setPoint(2, right);
 
-                        window.draw(crown);
+                            peak.setScale({radius, radius});
+                            peak.setPosition(center);
+                            peak.setFillColor(gold);
+
+                            window.draw(peak);
+                        };
+
+                        drawPeak({-0.44f, 0.18f}, {-0.55f, -0.35f}, {-0.10f, 0.18f});
+                        drawPeak({-0.30f, 0.18f}, { 0.00f, -0.50f}, { 0.30f, 0.18f});
+                        drawPeak({ 0.10f, 0.18f}, { 0.55f, -0.35f}, { 0.44f, 0.18f});
+
+                        sf::ConvexShape body;
+                        body.setPointCount(4);
+                        body.setPoint(0, {-0.46f, 0.05f});
+                        body.setPoint(1, {0.46f, 0.05f});
+                        body.setPoint(2, {0.46f, 0.28f});
+                        body.setPoint(3, {-0.40f, 0.28f});
+
+                        body.setScale({radius, radius});
+                        body.setPosition(center);
+                        body.setFillColor(gold);
+
+                        window.draw(body);
+
+                        sf::RectangleShape base({radius * 0.84f, radius * 0.12f});
+                        base.setPosition({center.x - radius * 0.42f, center.y + radius * 0.28f});
+                        base.setFillColor(sf::Color(165, 112, 30));
+                        
+                        window.draw(base);
                       }
                 } 
                 
@@ -230,8 +278,9 @@ void drawBoardCoordinates(
     float boardOffset
 ) {
      auto drawLabel = [&](const std::string& value, sf::Vector2f center) {
-        sf::Text label(font, value, 16);
-        label.setFillColor(sf::Color(240, 217, 181));
+        sf::Text label(font, value, 22);
+        label.setStyle(sf::Text::Bold);
+        label.setFillColor(sf::Color(247, 235, 215));
 
         const sf::FloatRect bounds = label.getLocalBounds();
 
@@ -260,7 +309,8 @@ void drawBoardCoordinates(
      }
 }
 
-void drawPanelCard(sf::RenderWindow& window, sf::Vector2f position, sf::Vector2f size) {
+void drawPanelCard(sf::RenderWindow& window, sf::Vector2f position, sf::Vector2f size,
+                   sf::Color fillColor = sf::Color(43, 47, 56), sf::Color outlineColor = sf::Color(72, 77, 87)) {
     constexpr float radius = 10.f;
     constexpr int segments = 8;
     constexpr float pi = 3.14159265358979323846f;
@@ -288,8 +338,8 @@ void drawPanelCard(sf::RenderWindow& window, sf::Vector2f position, sf::Vector2f
     }
 
     card.setPosition(position);
-    card.setFillColor(sf::Color(43, 47, 56));
-    card.setOutlineColor(sf::Color(72, 77, 87));
+    card.setFillColor(fillColor);
+    card.setOutlineColor(outlineColor);
     card.setOutlineThickness(1.f);
 
     window.draw(card);
@@ -333,7 +383,7 @@ void drawKeyHint(
     window.draw(descriptionText);
 }
 
-void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::vector<std::string>& lines) {
+void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::vector<std::string>& lines, size_t scrollOffset) {
     if(lines.empty()) {
         sf::Text emptyText(font, "No moves yet.", 16);
         emptyText.setPosition({834.f, 324.f});
@@ -343,9 +393,16 @@ void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::
         return;
     }
 
-    const size_t first = lines.size() > 10 ? lines.size() - 10 : 0;
+    const size_t maxScroll = lines.size() > 10 ? lines.size() - 10 : 0;
 
-    for(size_t i = first; i < lines.size(); i++) {
+    if(scrollOffset > maxScroll) {
+        scrollOffset = maxScroll;
+    }
+
+    const size_t end = lines.size() - scrollOffset;
+    const size_t first = end > 10 ? end - 10 : 0;
+
+    for(size_t i = first; i < end; i++) {
         const float y = 320.f + static_cast<float>(i - first) * 28.f;
         const bool latest = i == lines.size() - 1;
 
@@ -375,13 +432,45 @@ void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::
 
         window.draw(text);
     }
+
+    if(lines.size() > 10) {
+        const float trackX = 1080.f;
+        const float trackY = 320.f;
+        const float trackHeight = 280.f;
+        const float trackWidth = 4.f;
+
+        sf::RectangleShape track({trackWidth, trackHeight});
+        track.setPosition({trackX, trackY});
+        track.setFillColor(sf::Color(65, 69, 78));
+
+        window.draw(track);
+
+        float thumbHeight = trackHeight * 10.f / static_cast<float>(lines.size());
+
+        if(thumbHeight > 80.f) {
+            thumbHeight = 80.f;
+        } else if(thumbHeight < 24.f) {
+            thumbHeight = 24.f;
+        }
+
+        const float progress = static_cast<float>(first) / static_cast<float>(lines.size() - 10);
+        const float thumbY = trackY + progress * (trackHeight - thumbHeight);
+
+        sf::RectangleShape thumb({trackWidth, thumbHeight});
+        thumb.setPosition({trackX, thumbY});
+        thumb.setFillColor(sf::Color(190, 193, 200));
+
+        window.draw(thumb);
+    }
 }
 
 
 int main() {
-    const float SQUARE_SIZE = 94.0f;
-    const float PIECE_RADIUS = 35.0f;
-    const float BOARD_OFFSET = 24.f; 
+    const float SQUARE_SIZE = 88.0f;
+    const float PIECE_RADIUS = 33.0f;
+    const float BOARD_OFFSET = 48.f; 
+
+    size_t historyScroll = 0;
 
     CheckersGame game;
     MoveAnimation animation;
@@ -391,8 +480,8 @@ int main() {
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
 
-    sf::Color lightColor(240, 217, 181);
-    sf::Color darkColor(181, 136, 99);
+    sf::Color lightColor(235, 210, 173);
+    sf::Color darkColor(163, 119, 83);
     sf::Color whitePiece(235, 235, 235);
     sf::Color blackPiece(40, 40, 40);
 
@@ -514,7 +603,7 @@ int main() {
     };
 
     sf::RectangleShape boardBackground({800.f, 800.f});
-    boardBackground.setFillColor(sf::Color(52, 46, 40));
+    boardBackground.setFillColor(sf::Color(124, 84, 57));
 
     sf::RectangleShape boardDivider({2.f, 800.f});
     boardDivider.setPosition({798.f, 0.f});
@@ -607,6 +696,23 @@ int main() {
             if(event->is<sf::Event::Closed>()) {
                 window.close();
                 break;
+            }
+
+            if(const auto* wheel = event->getIf<sf::Event::MouseWheelScrolled>()) {
+                if(!inMenu && !showingRules && pendingAction == PendingAction::None &&
+                    wheel->wheel == sf::Mouse::Wheel::Vertical) {
+                        
+                        const sf::Vector2f mouse = window.mapPixelToCoords(wheel->position);
+                        const sf::FloatRect historyBounds({812.f, 276.f}, {276.f, 344.f});
+
+                        if(historyBounds.contains(mouse)) {
+                            if(wheel->delta > 0.f) {
+                                ++historyScroll;
+                            } else if(wheel->delta < 0.f && historyScroll > 0) {
+                                --historyScroll;
+                            }
+                        }
+                    }
             }
 
             if(const auto* keyPressed = event->getIf<sf::Event::KeyPressed>()) {
@@ -848,6 +954,7 @@ int main() {
         }
 
         window.draw(boardBackground);
+        drawPanelCard(window, {8.f, 8.f}, {784.f, 784.f}, sf::Color(73, 45, 29), sf::Color(100, 65, 42));
 
         sf::Color validMoveColor(106, 176, 76);
 
@@ -973,13 +1080,12 @@ int main() {
         }
 
         const auto& history = game.getMoveHistory();
-        const size_t first = history.size() > 10 ? history.size() - 10 : 0;
 
         std::vector<std::string> lines;
         sf::Text measure(font, "", 16);
         measure.setStyle(sf::Text::Bold);
 
-        for(size_t i = first; i < history.size(); i++) {
+        for(size_t i = 0; i < history.size(); i++) {
             const std::string entry = std::to_string(i + 1) + ". " + game.getMoveText(i);
 
             std::string line;
@@ -996,6 +1102,12 @@ int main() {
             }
 
             lines.push_back(line);
+        }
+
+        const size_t maxHistoryScroll = lines.size() > 10 ? lines.size() - 10 : 0;
+
+        if(historyScroll > maxHistoryScroll) {
+            historyScroll = maxHistoryScroll;
         }
 
         window.draw(infoPanel);
@@ -1017,7 +1129,7 @@ int main() {
         window.draw(whiteIndicator);
         window.draw(blackIndicator);
         window.draw(historyTitle);
-        drawMoveHistory(window, font, lines);
+        drawMoveHistory(window, font, lines, historyScroll);
         window.draw(boardDivider);
         window.draw(heading);
         window.draw(turnText);
