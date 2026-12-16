@@ -21,6 +21,12 @@ struct MoveResult {
     int midCol = -1;
 };
 
+struct MoveRecord {
+    int player = 0;
+    std::vector<Position> path;
+    bool isCapture = false;
+};
+
 class CheckersGame {
     public:
        static const int BOARD_SIZE = 8;
@@ -41,6 +47,8 @@ class CheckersGame {
        std::vector<Position> getValidMoves(int row, int col) const;
        std::vector<Move> getAllValidMoves() const;
        std::string getSquareName(Position position) const;
+       const std::vector<MoveRecord>& getMoveHistory() const;
+       std::string getMoveText(size_t index) const;
 
        struct State {
           int board[BOARD_SIZE][BOARD_SIZE]{};
@@ -50,6 +58,7 @@ class CheckersGame {
           bool multiJump = false;
           bool gameOver = false;
           int winner = 0;
+          std::vector<MoveRecord> moveHistory;
        };
 
        State getState() const;
@@ -63,8 +72,10 @@ class CheckersGame {
        int bottomPiece;
        int currentTurn;
        int winner;
+
+       std::vector<MoveRecord> moveHistory;
         
-        void checkWinner();
-        bool canJumpFrom(int row, int col) const;
+       void checkWinner();
+       bool canJumpFrom(int row, int col) const;
 };
 #endif

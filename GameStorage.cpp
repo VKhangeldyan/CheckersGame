@@ -11,7 +11,7 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
 
     const CheckersGame::State state = game.getState();
 
-    file << "Checkers_Save 1\n";
+    file << "Checkers_Save 2\n";
 
     file << static_cast<int>(settings.mode) << ' ' << static_cast<int>(settings.difficulty) << '\n';
     file << settings.humanPlayer << ' ' << settings.computerPlayer << '\n';
@@ -25,6 +25,18 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
         }
 
         file << '\n';
+    }
+
+    file << state.moveHistory.size() << '\n';
+
+    for(const MoveRecord& record : state.moveHistory) {
+        file << record.player << ' ' << record.isCapture << ' ' << record.path.size();
+
+    for(const Position& position : record.path) {
+        file << ' ' << position.row << ' ' << position.col;
+    }
+
+    file << '\n';
     }
 
     file.close();
@@ -46,7 +58,7 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
         return false;
     }
 
-    if(header != "Checkers_Save" || version != 1) {
+    if(header != "Checkers_Save" || (version != 1 && version != 2)) {
         return false;
     }
 
@@ -95,6 +107,48 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
             if(!(file >> state.board[row][col])) {
                 return false;
             }
+        }
+    }
+
+    if(version == 2) {
+        int historySize = 0;
+
+        if(!(file >> historySize) || historySize < 0 || historySize > 100000) {
+            return false;
+        }
+
+        for(int i = 0; i < historySize; i++) {
+            MoveRecord record;
+            int pathSize = 0;
+
+            if(!(file >> record.player >> record.isCapture >> pathSize)) {
+                return false;
+            }
+
+            if(record.player != 1 && record.player != 2) {
+                return false;
+            }
+
+            if(pathSize < 2 || pathSize > 13) {
+                return false;
+            }
+
+            for(int j = 0; j < pathSize; j++) {
+                Position position;
+
+                if(!(file >> position.row >> position.col)) {
+                    return false;
+                }
+
+                if(position.row < 0 || position.row >= CheckersGame::BOARD_SIZE ||
+                   position.col < 0 || position.col >= CheckersGame::BOARD_SIZE) {
+                      return false;
+                   }
+
+                   record.path.push_back(position);
+            }
+
+            state.moveHistory.push_back(record);
         }
     }
 

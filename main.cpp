@@ -3,6 +3,7 @@
 #include <random>
 #include <algorithm>
 #include <optional>
+#include <cmath>
 #include <SFML/Graphics.hpp>
 
 #include "CheckersGame.hpp"
@@ -259,6 +260,123 @@ void drawBoardCoordinates(
      }
 }
 
+void drawPanelCard(sf::RenderWindow& window, sf::Vector2f position, sf::Vector2f size) {
+    constexpr float radius = 10.f;
+    constexpr int segments = 8;
+    constexpr float pi = 3.14159265358979323846f;
+
+    const sf::Vector2f centers[] = {
+        {size.x - radius, radius},
+        {size.x - radius, size.y - radius},
+        {radius, size.y - radius},
+        {radius, radius}
+    };
+
+    sf::ConvexShape card;
+    card.setPointCount(4 * (segments + 1));
+
+    for(int corner = 0; corner < 4; corner++) {
+        for(int step = 0; step <= segments; step++) {
+            const float angle = (-90.f + corner * 90.f + step * 90.f / segments) * pi / 180.f;
+
+            card.setPoint(corner * (segments + 1) + step,
+                          {
+                            centers[corner].x + std::cos(angle) * radius,
+                            centers[corner].y + std::sin(angle) * radius
+                          });
+        }
+    }
+
+    card.setPosition(position);
+    card.setFillColor(sf::Color(43, 47, 56));
+    card.setOutlineColor(sf::Color(72, 77, 87));
+    card.setOutlineThickness(1.f);
+
+    window.draw(card);
+}
+
+void drawKeyHint(
+    sf::RenderWindow& window,
+    const sf::Font& font,
+    const std::string& key,
+    const std::string& description,
+    sf::Vector2f position
+) {
+    const sf::Vector2f keySize = {38.f, 28.f};
+
+    drawPanelCard(window, position, keySize);
+
+    sf::Text keyText(font, key, 14);
+    keyText.setStyle(sf::Text::Bold);
+    keyText.setFillColor(sf::Color(240, 217, 181));
+
+    const sf::FloatRect bounds = keyText.getLocalBounds();
+
+    keyText.setOrigin({
+        bounds.position.x + bounds.size.x / 2.f,
+        bounds.position.y + bounds.size.y / 2.f
+    });
+
+    keyText.setPosition({
+        position.x + keySize.x / 2.f,
+        position.y + keySize.y / 2.f
+    });
+
+    sf::Text descriptionText(font, description, 15);
+    descriptionText.setFillColor(sf::Color(215, 218, 225));
+    descriptionText.setPosition({
+        position.x + keySize.x + 8.f,
+        position.y + 4.f
+    });
+
+    window.draw(keyText);
+    window.draw(descriptionText);
+}
+
+void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::vector<std::string>& lines) {
+    if(lines.empty()) {
+        sf::Text emptyText(font, "No moves yet.", 16);
+        emptyText.setPosition({834.f, 324.f});
+        emptyText.setFillColor(sf::Color(170, 175, 185));
+
+        window.draw(emptyText);
+        return;
+    }
+
+    const size_t first = lines.size() > 10 ? lines.size() - 10 : 0;
+
+    for(size_t i = first; i < lines.size(); i++) {
+        const float y = 320.f + static_cast<float>(i - first) * 28.f;
+        const bool latest = i == lines.size() - 1;
+
+        sf::RectangleShape row({252.f, 27.f});
+        row.setPosition({824.f, y});
+
+        if(latest) {
+            row.setFillColor(sf::Color(76, 69, 58));
+        } else {
+            row.setFillColor((i - first) % 2 == 0 ? sf::Color(43, 47, 56) : sf::Color(51, 55, 64));
+        }
+
+        window.draw(row);
+
+        if(latest) {
+            sf::RectangleShape accent({3.f, 27.f});
+            accent.setPosition({824.f, y});
+            accent.setFillColor(sf::Color(240, 217, 181));
+
+            window.draw(accent);
+        }
+
+        sf::Text text(font, lines[i], 16);
+        text.setPosition({834.f, y + 3.f});
+        text.setStyle(sf::Text::Bold);
+        text.setFillColor(sf::Color(235, 235, 235));
+
+        window.draw(text);
+    }
+}
+
 
 int main() {
     const float SQUARE_SIZE = 94.0f;
@@ -320,10 +438,6 @@ int main() {
 
     sf::Text blackCountText(font, "", 24);
     blackCountText.setPosition({825.0f, 250.0f});
-
-    sf::Text restartText(font, "R - Restart\nEsc - Menu\nS - Save\nL - Load", 18);
-    restartText.setPosition({825.0f, 660.0f});
-    restartText.setFillColor(sf::Color(180, 180, 180));
 
     sf::Text playerInfoText(font, "", 20);
     playerInfoText.setPosition({825.f, 340.f});
@@ -405,6 +519,88 @@ int main() {
     sf::RectangleShape boardDivider({2.f, 800.f});
     boardDivider.setPosition({798.f, 0.f});
     boardDivider.setFillColor(sf::Color(181, 136, 99));
+
+    sf::Text historyTitle(font, "MOVE HISTORY", 18);
+    historyTitle.setPosition({825.f, 445.f});
+    historyTitle.setStyle(sf::Text::Bold);
+    historyTitle.setFillColor(sf::Color(240, 217, 181));
+
+    heading.setCharacterSize(30);
+    heading.setStyle(sf::Text::Bold);
+
+    const sf::FloatRect headingBounds = heading.getLocalBounds();
+    heading.setPosition({950.f - headingBounds.position.x - headingBounds.size.x / 2.f, 12.f});
+
+    turnText.setPosition({828.f, 82.f});
+    turnText.setCharacterSize(22);
+    turnText.setStyle(sf::Text::Bold);
+
+    whiteCountText.setPosition({828.f, 150.f});
+    whiteCountText.setCharacterSize(18);
+
+    blackCountText.setPosition({968.f, 150.f});
+    blackCountText.setCharacterSize(18);
+
+    playerInfoText.setPosition({828.f, 204.f});
+    playerInfoText.setCharacterSize(15);
+    playerInfoText.setLineSpacing(1.05f);
+
+    sf::Text difficultyText(font, "", 14);
+    difficultyText.setStyle(sf::Text::Bold);
+    difficultyText.setFillColor(sf::Color(240, 217, 181));
+
+    playerInfoText.setPosition({828.f, 207.f});
+    playerInfoText.setCharacterSize(17);
+    playerInfoText.setStyle(sf::Text::Bold);
+    playerInfoText.setLineSpacing(1.2f);
+    playerInfoText.setFillColor(sf::Color(235, 235, 235));
+
+    historyTitle.setPosition({828.f, 286.f});
+    historyTitle.setCharacterSize(18);
+
+    sf::Text turnLabel(font, "TURN", 11);
+    turnLabel.setPosition({828.f, 68.f});
+    turnLabel.setStyle(sf::Text::Bold);
+    turnLabel.setFillColor(sf::Color(240, 217, 181));
+
+    sf::Text piecesLabel(font, "PIECES", 11);
+    piecesLabel.setStyle(sf::Text::Bold); 
+
+    const sf::FloatRect piecesBounds = piecesLabel.getLocalBounds();
+    piecesLabel.setPosition({950.f - piecesBounds.position.x - piecesBounds.size.x / 2.f, 154.f});
+    piecesLabel.setFillColor(sf::Color(240, 217, 181));
+
+    sf::CircleShape turnIndicator(11.f, 40);
+    turnIndicator.setOrigin({11.f, 11.f});
+    turnIndicator.setPosition({840.f, 105.f});
+    turnIndicator.setOutlineThickness(1.5f);
+    turnIndicator.setOutlineColor(sf::Color(170, 170, 170));
+
+    sf::CircleShape whiteIndicator(11.f, 40);
+    whiteIndicator.setOrigin({11.f, 11.f});
+    whiteIndicator.setPosition({840.f, 163.f});
+    whiteIndicator.setFillColor(sf::Color(235, 235, 235));
+    whiteIndicator.setOutlineThickness(1.5f);
+    whiteIndicator.setOutlineColor(sf::Color(170, 170, 170));
+
+    sf::CircleShape blackIndicator(11.f, 40);
+    blackIndicator.setOrigin({11.f, 11.f});
+    blackIndicator.setPosition({1002.f, 163.f});
+    blackIndicator.setFillColor(sf::Color(25, 25, 25));
+    blackIndicator.setOutlineThickness(1.5f);
+    blackIndicator.setOutlineColor(sf::Color(150, 150, 150));
+
+    turnText.setPosition({864.f, 89.f});
+    turnText.setCharacterSize(20);
+
+    whiteCountText.setPosition({860.f, 148.f});
+    whiteCountText.setCharacterSize(22);
+    whiteCountText.setStyle(sf::Text::Bold);
+
+    blackCountText.setPosition({1023.f, 148.f});
+    blackCountText.setCharacterSize(22);
+    blackCountText.setStyle(sf::Text::Bold);
+
 
     while(window.isOpen()) {
         while(const std::optional event = window.pollEvent()) {
@@ -725,26 +921,43 @@ int main() {
             turnText.setFillColor(sf::Color(255, 215, 0));
         } else {
             if(game.getCurrentTurn() == 1) {
-                turnText.setString("Turn: White");
+                turnText.setString("White to move");
             } else {
-                turnText.setString("Turn: Black");
+                turnText.setString("Black to move");
             }
             turnText.setFillColor(sf::Color::White);
         }
 
-        whiteCountText.setString("White pieces: " + std::to_string(game.getPieceCount(1)));
-        blackCountText.setString("Black pieces: " + std::to_string(game.getPieceCount(2)));
+        turnLabel.setString(game.isGameOver() ? "RESULT" : "TURN");
+        const int indicatedPlayer = game.isGameOver() ? game.getWinner() : game.getCurrentTurn();
+        turnIndicator.setFillColor(indicatedPlayer == 1 ? sf::Color(235, 235, 235) : sf::Color(25, 25, 25));
+
+        whiteCountText.setString(std::to_string(game.getPieceCount(1)));
+        blackCountText.setString(std::to_string(game.getPieceCount(2)));
+
+        const sf::FloatRect countBounds = blackCountText.getLocalBounds();
+        const float countLeft = 1071.f - countBounds.size.x;
+
+        blackCountText.setPosition({countLeft - countBounds.position.x, 148.f});
+        blackIndicator.setPosition({countLeft - 21.f, 163.f});
 
         if(activeMode == GameMode::HumanVsComputer) {
-            std::string level;
-
             if(activeDifficulty == Difficulty::Easy) {
-                level = "Easy";
+                difficultyText.setString("Easy");
             } else if(activeDifficulty == Difficulty::Medium) {
-                level = "Medium";
+                difficultyText.setString("Medium");
             } else {
-                level = "Hard";
+                difficultyText.setString("Hard");
             }
+
+            const sf::FloatRect bounds = difficultyText.getLocalBounds();
+
+            difficultyText.setOrigin({
+                bounds.position.x + bounds.size.x / 2.f,
+                bounds.position.y + bounds.size.y / 2.f
+            });
+
+            difficultyText.setPosition({1034.f, 219.f});
 
             std::string info = "You: ";
             info += humanPlayer == 1 ? "White" : "Black";
@@ -752,24 +965,71 @@ int main() {
             info += "\nComputer: ";
             info += computerPlayer == 1 ? "White" : "Black";
 
-            info += "\nDifficulty: ";
-            info += level;
-
             playerInfoText.setString(info);
+
         } else {
-            playerInfoText.setString("Human vs Human");
+            playerInfoText.setString("Human vs Human\nLocal game");
+            difficultyText.setString("");
+        }
+
+        const auto& history = game.getMoveHistory();
+        const size_t first = history.size() > 10 ? history.size() - 10 : 0;
+
+        std::vector<std::string> lines;
+        sf::Text measure(font, "", 16);
+        measure.setStyle(sf::Text::Bold);
+
+        for(size_t i = first; i < history.size(); i++) {
+            const std::string entry = std::to_string(i + 1) + ". " + game.getMoveText(i);
+
+            std::string line;
+
+            for(char ch : entry) {
+                measure.setString(line + ch);
+
+                if(measure.getLocalBounds().size.x > 232.f && !line.empty()) {
+                    lines.push_back(line);
+                    line = " ";
+                }
+
+                line += ch;
+            }
+
+            lines.push_back(line);
         }
 
         window.draw(infoPanel);
+        drawPanelCard(window, {812.f, 62.f}, {276.f, 66.f});
+        drawPanelCard(window, {812.f, 138.f}, {276.f, 50.f});
+        drawPanelCard(window, {812.f, 198.f}, {276.f, 68.f});
+        drawPanelCard(window, {812.f, 276.f}, {276.f, 344.f});
+        drawPanelCard(window, {812.f, 630.f}, {276.f, 38.f});
+        drawPanelCard(window, {812.f, 678.f}, {276.f, 110.f});
+
+        if(activeMode == GameMode::HumanVsComputer) {
+            drawPanelCard(window, {992.f, 205.f}, {84.f, 28.f});
+            window.draw(difficultyText);
+        }
+
+        window.draw(turnLabel);
+        window.draw(turnIndicator);
+        window.draw(piecesLabel);
+        window.draw(whiteIndicator);
+        window.draw(blackIndicator);
+        window.draw(historyTitle);
+        drawMoveHistory(window, font, lines);
         window.draw(boardDivider);
         window.draw(heading);
         window.draw(turnText);
         window.draw(whiteCountText);
         window.draw(blackCountText);
         window.draw(playerInfoText);
-        window.draw(restartText);
+        drawKeyHint(window, font, "R", "Restart", {826.f, 700.f});
+        drawKeyHint(window, font, "S", "Save",    {958.f, 700.f});
+        drawKeyHint(window, font, "Esc", "Menu",  {826.f, 746.f});
+        drawKeyHint(window, font, "L", "Load",    {958.f, 746.f});
 
-        saveStatusText.setPosition({825.f, 610.f});
+        saveStatusText.setPosition({828.f, 634.f});
 
         if(saveStatusClock.getElapsedTime().asSeconds() < 3.f) {
             window.draw(saveStatusText);

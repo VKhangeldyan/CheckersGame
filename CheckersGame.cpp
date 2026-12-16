@@ -42,6 +42,8 @@ void CheckersGame::reset(int bottomPlayer) {
             board[row][col] = initialBoard[row][col];
         }
     }
+
+    moveHistory.clear();
 }
 
 MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) const {
@@ -148,6 +150,20 @@ bool CheckersGame::makeMove(Position from, Position to) {
 
     if(!move.isValid) {
         return false;
+    }
+
+    if(!multiJump || moveHistory.empty()) {
+        MoveRecord record;
+
+        record.player = currentTurn;
+        record.path.push_back(from);
+        record.path.push_back(to);
+        record.isCapture = move.isJump;
+
+        moveHistory.push_back(record);
+
+    } else {
+        moveHistory.back().path.push_back(to);
     }
 
     const int movingPiece = board[from.row][from.col];
@@ -407,6 +423,7 @@ CheckersGame::State CheckersGame::getState() const {
     state.multiJump = multiJump;
     state.gameOver = gameOver;
     state.winner = winner;
+    state.moveHistory = moveHistory;
 
     return state;
 }
@@ -491,6 +508,7 @@ bool CheckersGame::setState(const State& state) {
             return false;
         }
 
+        loaded.moveHistory = state.moveHistory;
         *this = loaded;
         return true;
 }
@@ -518,3 +536,28 @@ std::string CheckersGame::getSquareName(Position position) const {
 
        return name;
     }
+
+const std::vector<MoveRecord>& CheckersGame::getMoveHistory() const {
+    return moveHistory;
+}
+
+std::string CheckersGame::getMoveText(size_t index) const {
+    if(index >= moveHistory.size()) {
+        return "";
+    }
+
+    const MoveRecord& record = moveHistory[index];
+
+    std::string text = record.player == 1 ? "White: " : "Black: ";
+    const char separator = record.isCapture ? ':' : '-';
+
+    for(size_t i = 0; i < record.path.size(); i++) {
+        if(i != 0) {
+            text += separator;
+        }
+
+        text += getSquareName(record.path[i]);
+    }
+
+    return text;
+}
