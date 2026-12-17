@@ -5,6 +5,7 @@
 #include <optional>
 #include <cmath>
 #include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
 
 #include "CheckersGame.hpp"
 #include "MainMenu.hpp"
@@ -207,69 +208,6 @@ void drawRules(sf::RenderWindow& window, const sf::Font& font, const sf::FloatRe
     window.draw(backText);
 }
 
-void drawConfirmation(
-    sf::RenderWindow& window,
-    const sf::Font& font,
-    PendingAction action,
-    const sf::FloatRect& yesBounds,
-    const sf::FloatRect& noBounds,
-    sf::Vector2f mousePosition
-) {
-    sf::RectangleShape overlay({1100.f, 800.f});
-    overlay.setFillColor(sf::Color(0, 0, 0, 170));
-    window.draw(overlay);
-
-    sf::RectangleShape panel({600.f, 300.f});
-    panel.setPosition({250.f, 250.f});
-    panel.setFillColor(sf::Color(35, 39, 47));
-    panel.setOutlineColor(sf::Color(240, 217, 181));
-    panel.setOutlineThickness(2.f);
-    window.draw(panel);
-
-    const char* question = action == PendingAction::Restart ? "Restart the game?" : "Return to menu?";
-
-    sf::Text title(font, question, 28);
-    title.setPosition({290.f, 285.f});
-    title.setStyle(sf::Text::Bold);
-    title.setFillColor(sf::Color(240, 217, 181));
-    window.draw(title);
-
-    sf::Text warning(font, "Unsaved progress will be lost!", 22);
-    warning.setPosition({290.f, 350.f});
-    warning.setFillColor(sf::Color(235, 235, 235));
-    window.draw(warning);
-
-    auto drawChoice = [&](const sf::FloatRect& bounds, const char* text) {
-        const bool hovered = bounds.contains(mousePosition);
-
-        sf::RectangleShape button(bounds.size);
-        button.setPosition(bounds.position);
-        button.setFillColor(hovered ? sf::Color(255, 232, 196) : sf::Color(240, 217, 181)); 
-
-        sf::Text label(font, text, 22);
-        label.setStyle(sf::Text::Bold);
-        label.setFillColor(sf::Color(35, 39, 47));
-
-        const sf::FloatRect textBounds = label.getLocalBounds();
-
-        label.setOrigin({
-            textBounds.position.x + textBounds.size.x / 2.f,
-            textBounds.position.y + textBounds.size.y / 2.f
-        });
-
-        label.setPosition({
-            bounds.position.x + bounds.size.x / 2.f,
-            bounds.position.y + bounds.size.y / 2.f
-        });
-
-        window.draw(button);
-        window.draw(label);
-    };
-
-    drawChoice(yesBounds, "YES");
-    drawChoice(noBounds, "NO");
-}
-
 void drawBoardCoordinates(
     sf::RenderWindow& window,
     const sf::Font& font,
@@ -464,6 +402,75 @@ void drawMoveHistory(sf::RenderWindow& window, const sf::Font& font, const std::
     }
 }
 
+void drawConfirmation(
+    sf::RenderWindow& window,
+    const sf::Font& font,
+    PendingAction action,
+    const sf::FloatRect& yesBounds,
+    const sf::FloatRect& noBounds,
+    const sf::FloatRect& cancelBounds,
+    sf::Vector2f mousePosition,
+    bool showSaveOptions = false
+) {
+    sf::RectangleShape overlay({1100.f, 800.f});
+    overlay.setFillColor(sf::Color(0, 0, 0, 180));
+    window.draw(overlay);
+
+    drawPanelCard(window, {250.f, 280.f}, {600.f, 270.f}, sf::Color(35, 39, 47), sf::Color(100, 91, 76));
+
+    const bool restart = action == PendingAction::Restart;
+    const char* message = showSaveOptions ? "Save your game before returning to the menu" :
+                                            (restart ? "Restart the current game?" : "Return to the main menu?");
+
+    sf::Text description(font, message, 20);
+    description.setStyle(sf::Text::Bold);
+    description.setFillColor(sf::Color(240, 217, 181));
+
+    const sf::FloatRect messageBounds = description.getLocalBounds();
+
+    description.setOrigin({
+        messageBounds.position.x + messageBounds.size.x / 2.f,
+        messageBounds.position.y + messageBounds.size.y / 2.f
+    });
+    description.setPosition({550.f, 345.f});
+    window.draw(description);
+
+    auto drawChoice = [&](const sf::FloatRect& bounds, const char* text, bool primary) {
+        const bool hovered = bounds.contains(mousePosition);
+        const sf::Color fill = primary ? (hovered ? sf::Color(255, 232, 196) : sf::Color(240, 217, 181)) :
+                                         (hovered ? sf::Color(60, 65, 76) : sf::Color(43, 47, 56));
+
+        drawPanelCard(window, bounds.position, bounds.size, fill, sf::Color(100, 96, 88));
+
+        sf::Text label(font, text, 18);
+        label.setStyle(sf::Text::Bold);
+        label.setFillColor(primary ? sf::Color(35, 39, 47) : sf::Color(235, 235, 235));
+
+        const sf::FloatRect textBounds = label.getLocalBounds();
+
+        label.setOrigin({
+            textBounds.position.x + textBounds.size.x / 2.f,
+            textBounds.position.y + textBounds.size.y / 2.f
+        });
+
+        label.setPosition({
+            bounds.position.x + bounds.size.x / 2.f,
+            bounds.position.y + bounds.size.y / 2.f
+        });
+
+        window.draw(label);
+    };
+
+    if(showSaveOptions) {
+        drawChoice(yesBounds, "Save & Menu", true);
+        drawChoice(noBounds, "Don't Save", false);
+        drawChoice(cancelBounds, "Cancel", false);
+    } else {
+        drawChoice(yesBounds, restart ? "Restart" : "Leave", true);
+        drawChoice(noBounds, "Cancel", false);
+    }
+}
+
 
 int main() {
     const float SQUARE_SIZE = 88.0f;
@@ -480,6 +487,44 @@ int main() {
     window.setFramerateLimit(60);
     window.setKeyRepeatEnabled(false);
 
+    sf::SoundBuffer moveBuffer;
+    const bool moveSoundLoaded = moveBuffer.loadFromFile("assets/sounds/move.wav");
+    if(!moveSoundLoaded) {
+        std::cerr << "Could not load move sound\n";
+    }
+    sf::Sound moveSound(moveBuffer);
+    moveSound.setVolume(60.f);
+
+
+    sf::SoundBuffer captureBuffer;
+    const bool captureSoundLoaded = captureBuffer.loadFromFile("assets/sounds/capture.wav");
+    if(!captureSoundLoaded) {
+        std::cerr << "Could not load capture sound\n";
+    }
+    sf::Sound captureSound(captureBuffer);
+    captureSound.setVolume(60.f);
+
+
+    sf::SoundBuffer promotionBuffer;
+    const bool promotionSoundLoaded = promotionBuffer.loadFromFile("assets/sounds/promotion.wav");
+    if(!promotionSoundLoaded) {
+        std::cerr << "Could not load promotion sound\n";
+    }
+    sf::Sound promotionSound(promotionBuffer);
+    promotionSound.setVolume(60.f);
+
+
+    sf::SoundBuffer winBuffer;
+    const bool winSoundLoaded = winBuffer.loadFromFile("assets/sounds/win.wav");
+    if(!winSoundLoaded) {
+        std::cerr << "Could not load win sound\n";
+    }
+    sf::Sound winSound(winBuffer);
+    winSound.setVolume(60.f);
+
+    bool soundsEnabled = true;
+
+
     sf::Color lightColor(235, 210, 173);
     sf::Color darkColor(163, 119, 83);
     sf::Color whitePiece(235, 235, 235);
@@ -495,11 +540,14 @@ int main() {
     MainMenu menu(font);
     bool inMenu = true;
     bool showingRules = false;
+    bool hasUnsavedChanges = false;
+
     PendingAction pendingAction = PendingAction::None;
 
     const sf::FloatRect backBounds({70.f, 700.f}, {220.f, 50.f});
-    const sf::FloatRect yesBounds({330.f, 440.f}, {180.f, 50.f});
-    const sf::FloatRect noBounds({590.f, 440.f}, {180.f, 50.f});
+    const sf::FloatRect yesBounds({285.f, 425.f}, {250.f, 48.f});
+    const sf::FloatRect noBounds({565.f, 425.f}, {250.f, 48.f});
+    const sf::FloatRect cancelBounds({460.f, 490.f}, {180.f, 40.f});
 
     ComputerPlayer computer;
     sf::Clock computerClock;
@@ -537,12 +585,39 @@ int main() {
     saveStatusText.setPosition({825.f, 610.f});
     sf::Clock saveStatusClock;
 
+    auto saveCurrentGame = [&]() -> bool {
+        GameSettings settings;
+
+        settings.mode = activeMode;
+        settings.difficulty = activeDifficulty;
+        settings.humanPlayer = humanPlayer;
+        settings.computerPlayer = computerPlayer;
+
+        const bool saved = saveGame("saveGame.txt", game, settings);
+
+        if(saved) {
+            hasUnsavedChanges = false;
+
+            saveStatusText.setString("Game saved");
+            saveStatusText.setFillColor(sf::Color::Green);
+        } else {
+            saveStatusText.setString("Could not save");
+            saveStatusText.setFillColor(sf::Color::Red);
+        }
+
+        saveStatusClock.restart();
+
+        return saved;
+    };
+
     auto loadSaveGame = [&]() {
         GameSettings settings;
 
         const bool loaded = loadGame("saveGame.txt", game, settings);
 
         if(loaded) {
+            hasUnsavedChanges = true;
+
             activeMode = settings.mode;
             activeDifficulty = settings.difficulty;
             humanPlayer = settings.humanPlayer;
@@ -588,8 +663,10 @@ int main() {
                 computerPlayer = (humanPlayer == 1) ? 2 : 1;
 
                 game.reset(humanPlayer);
+                hasUnsavedChanges = true;
             } else {
                 game.reset();
+                hasUnsavedChanges = true;
             }
             window.setTitle("Checkers Game");
 
@@ -598,6 +675,7 @@ int main() {
             inMenu = true;
 
             menu.setContinueAvailable(hasSavedGame("saveGame.txt"));
+            saveStatusText.setString("");
             window.setTitle("Checkers Game - New Game");
         }
     };
@@ -723,26 +801,23 @@ int main() {
                     continue;
                 }
 
-                if(keyPressed->code == sf::Keyboard::Key::S) {
-                    if(!inMenu && !animation.active) {
-                        GameSettings settings;
+                if(keyPressed->code == sf::Keyboard::Key::M) {
+                    if(!inMenu && !showingRules && pendingAction == PendingAction::None) {
+                        soundsEnabled = !soundsEnabled;
 
-                        settings.mode = activeMode;
-                        settings.difficulty = activeDifficulty;
-                        settings.humanPlayer = humanPlayer;
-                        settings.computerPlayer = computerPlayer;
-
-                        const bool saved = saveGame("saveGame.txt", game, settings);
-
-                        if(saved) {
-                            saveStatusText.setString("Game saved");
-                            saveStatusText.setFillColor(sf::Color::Green);
-                        } else {
-                            saveStatusText.setString("Could not save");
-                            saveStatusText.setFillColor(sf::Color::Red);
-                        }
+                        sf::Listener::setGlobalVolume(soundsEnabled ? 100.f : 0.f);
+                        saveStatusText.setString(soundsEnabled ? "Sound on" : "Sound off");
+                        saveStatusText.setFillColor(soundsEnabled ? sf::Color(135, 215, 140) : sf::Color(185, 190, 200));
 
                         saveStatusClock.restart();
+                    }
+
+                    continue;
+                }
+
+                if(keyPressed->code == sf::Keyboard::Key::S) {
+                    if(!inMenu && !animation.active) {
+                        saveCurrentGame();
                     }
 
                     continue;
@@ -761,6 +836,11 @@ int main() {
                     window.setTitle("Checkers Game - New Game");
                 } else if(keyPressed->code == sf::Keyboard::Key::Escape && !inMenu) {
                     pendingAction = PendingAction::ReturnToMenu;
+
+                    if(!hasUnsavedChanges) {
+                        finishConfirmation(true);
+                    }
+
                 } else if(keyPressed->code == sf::Keyboard::Key::R && !inMenu) {
                     pendingAction = PendingAction::Restart;
                 }
@@ -770,11 +850,23 @@ int main() {
                 if(mousePressed->button == sf::Mouse::Button::Left) {
                     if(pendingAction != PendingAction::None) {
                         const sf::Vector2f click = window.mapPixelToCoords(mousePressed->position);
+                        const bool showSaveOptions = pendingAction == PendingAction::ReturnToMenu && hasUnsavedChanges;
 
-                        if(yesBounds.contains(click)) {
-                            finishConfirmation(true);
-                        } else if(noBounds.contains(click)) {
-                            finishConfirmation(false);
+                        if(showSaveOptions) {
+                            if(yesBounds.contains(click)) {
+                                const bool saved = saveCurrentGame();
+                                finishConfirmation(saved);
+                            } else if(noBounds.contains(click)) {
+                                finishConfirmation(true);
+                            } else if(cancelBounds.contains(click)) {
+                                finishConfirmation(false);
+                            }
+                        } else {
+                            if(yesBounds.contains(click)) {
+                                finishConfirmation(true);
+                            } else if(noBounds.contains(click)) {
+                                finishConfirmation(false);
+                            }
                         }
 
                         continue;
@@ -810,8 +902,10 @@ int main() {
                                 computerPlayer = (humanPlayer == 1) ?  2 : 1;
 
                                 game.reset(humanPlayer);
+                                hasUnsavedChanges = true;
                             } else {
                                 game.reset();
+                                hasUnsavedChanges = true;
                             }
 
                             animation.active = false;
@@ -863,6 +957,8 @@ int main() {
                     const bool accepted = game.handleSquareClick(row, col);
 
                     if(accepted && emptyTarget && from.row != -1) {
+                        hasUnsavedChanges = true;
+
                         startMoveAnimation(animation, from, {row, col}, movingPiece, 
                                            SQUARE_SIZE, capturedPosition, capturedPiece, BOARD_OFFSET);
                     }
@@ -877,6 +973,22 @@ int main() {
 
         if(animation.active && animation.clock.getElapsedTime().asSeconds() >= animation.duration) {
             animation.active = false;
+
+            const int finalPiece = game.getPieceAt(animation.destination.row, animation.destination.col);
+            const bool becameKing = (animation.pieceValue == 1 || animation.pieceValue == 2) &&
+                                     finalPiece == animation.pieceValue + 2;
+
+            if(game.isGameOver() && winSoundLoaded) {
+                winSound.play();
+            } else if(becameKing && promotionSoundLoaded) {
+                promotionSound.play();
+            } else if(animation.capturedPiece != 0) {
+                if(captureSoundLoaded) {
+                    captureSound.play();
+                }
+            } else if(moveSoundLoaded) {
+                moveSound.play();
+            }
         }
 
         const bool computerTurn = !inMenu && pendingAction == PendingAction::None && 
@@ -914,6 +1026,8 @@ int main() {
                     }
                 
                     if(game.makeMove(move->from, move->to)) {
+                        hasUnsavedChanges = true;
+
                         startMoveAnimation(animation, move->from, move->to, movingPiece, 
                                            SQUARE_SIZE, capturedPosition, capturedPiece, BOARD_OFFSET);
                     }
@@ -1136,10 +1250,11 @@ int main() {
         window.draw(whiteCountText);
         window.draw(blackCountText);
         window.draw(playerInfoText);
-        drawKeyHint(window, font, "R", "Restart", {826.f, 700.f});
-        drawKeyHint(window, font, "S", "Save",    {958.f, 700.f});
-        drawKeyHint(window, font, "Esc", "Menu",  {826.f, 746.f});
-        drawKeyHint(window, font, "L", "Load",    {958.f, 746.f});
+        drawKeyHint(window, font, "R", "Restart", {826.f, 690.f});
+        drawKeyHint(window, font, "S", "Save",    {958.f, 690.f});
+        drawKeyHint(window, font, "Esc", "Menu",  {826.f, 722.f});
+        drawKeyHint(window, font, "L", "Load",    {958.f, 722.f});
+        drawKeyHint(window, font, "M", soundsEnabled ? "Sound: On" : "Sound: Off", {826.f, 754.f});
 
         saveStatusText.setPosition({828.f, 634.f});
 
@@ -1149,7 +1264,8 @@ int main() {
 
         if(pendingAction != PendingAction::None) {
             const sf::Vector2f mouse = window.mapPixelToCoords(sf::Mouse::getPosition(window));
-            drawConfirmation(window, font, pendingAction, yesBounds, noBounds, mouse);
+            drawConfirmation(window, font, pendingAction, yesBounds, noBounds, cancelBounds, mouse,
+                              pendingAction == PendingAction::ReturnToMenu && hasUnsavedChanges);
         }
 
         window.display();
