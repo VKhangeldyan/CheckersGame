@@ -21,6 +21,7 @@ const sf::FloatRect exitButton({260.f, 735.f}, {200.f, 44.f});
 const sf::FloatRect classicButton({550.f, 670.f}, {150.f, 42.f});
 const sf::FloatRect forestButton({725.f, 670.f}, {150.f, 42.f});
 const sf::FloatRect slateButton({900.f, 670.f}, {150.f, 42.f});
+const sf::FloatRect soundButton({1038.f, 24.f}, {44.f, 44.f});
 
 void drawRoundedRectangle(
     sf::RenderWindow& window,
@@ -99,7 +100,9 @@ void MainMenu::setContinueAvailable(bool available) {
 }
 
 MenuAction MainMenu::handleClick(sf::Vector2f position) {
-    if(classicButton.contains(position)) {
+    if(soundButton.contains(position)) {
+        return MenuAction::ToggleSound;
+    } else if(classicButton.contains(position)) {
         boardTheme = BoardTheme::Classic;
     } else if(forestButton.contains(position)) {
         boardTheme = BoardTheme::Forest;
@@ -199,7 +202,7 @@ void MainMenu::drawButton(
     );
 }
 
-void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const {
+void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition, bool soundsEnabled) const {
     const BoardColors colors = getBoardColors(boardTheme);
     sf::RectangleShape backdrop({1100.f, 800.f});
     backdrop.setFillColor(background);
@@ -328,4 +331,59 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
     drawThemeButton(forestButton, "Forest", BoardTheme::Forest);
     drawThemeButton(slateButton, "Slate", BoardTheme::Slate);
     drawCenteredText(window, "C++ / SFML", 16, {800.f, 742.f}, muted);
+
+
+    const bool soundHovered = soundButton.contains(mousePosition);
+
+    drawRoundedRectangle(window, soundButton, 10.f, soundHovered ? sf::Color(52, 57, 67) : background, sf::Color(100, 106, 118), 1.f);
+
+    const sf::Vector2f center = {
+        soundButton.position.x + soundButton.size.x / 2.f,
+        soundButton.position.y + soundButton.size.y / 2.f
+    };
+
+    const sf::Color iconColor = soundsEnabled ? beige : muted;
+
+    sf::RectangleShape speakerBody({6.f, 8.f});
+    speakerBody.setPosition({center.x - 12.f, center.y - 4.f});
+    speakerBody.setFillColor(iconColor);
+    window.draw(speakerBody);
+
+    sf::ConvexShape speaker;
+    speaker.setPointCount(4);
+    speaker.setPoint(0, {-7.f, -4.f});
+    speaker.setPoint(1, {1.f, -11.f});
+    speaker.setPoint(2, {1.f, 11.f});
+    speaker.setPoint(3, {-7.f, 4.f});
+    speaker.setPosition(center);
+    speaker.setFillColor(iconColor);
+    window.draw(speaker);
+
+    if(soundsEnabled) {
+        for(int wave = 0; wave < 2; wave++) {
+            const float radius = 8.f + wave * 5.f;
+
+            sf::VertexArray arc(sf::PrimitiveType::LineStrip, 21);
+
+            for(int i = 0; i <= 20; i++) {
+                const float angle = -0.8f + i * 1.6f / 20.f;
+
+                arc[i].position = {
+                    center.x + 1.f + std::cos(angle) * radius,
+                    center.y + std::sin(angle) * radius
+                };
+
+                arc[i].color = iconColor;
+            }
+
+            window.draw(arc);
+        }
+    } else {
+        sf::RectangleShape slash({2.f, 32.f});
+        slash.setOrigin({1.f, 16.f});
+        slash.setPosition(center);
+        slash.setRotation(sf::degrees(-40.f));
+        slash.setFillColor(sf::Color(210, 145, 130));
+        window.draw(slash);
+    }
 }

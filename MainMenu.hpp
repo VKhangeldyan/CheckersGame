@@ -12,6 +12,7 @@ enum class MenuAction {
     Start,
     Continue,
     Rules,
+    ToggleSound,
     Exit
 };
 
@@ -20,7 +21,7 @@ public:
     explicit MainMenu(const sf::Font& font);
 
     MenuAction handleClick(sf::Vector2f position);
-    void draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const;
+    void draw(sf::RenderWindow& window, sf::Vector2f mousePosition, bool soundEnabled) const;
 
     GameMode getGameMode() const;
     Difficulty getDifficulty() const;

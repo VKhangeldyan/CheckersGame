@@ -898,7 +898,10 @@ int main() {
                             }
                         }
 
-                        if(action == MenuAction::Exit) {
+                        if(action == MenuAction::ToggleSound) {
+                            soundsEnabled = !soundsEnabled;
+                            sf::Listener::setGlobalVolume(soundsEnabled ? 100.f : 0.f);
+                        } else if(action == MenuAction::Exit) {
                             window.close();
                         } else if(action == MenuAction::Continue) {
                             loadSaveGame();  
@@ -1069,7 +1072,7 @@ int main() {
             if(showingRules) {
                 drawRules(window, font, backBounds, mouse);
             } else {
-                menu.draw(window, mouse);
+                menu.draw(window, mouse, soundsEnabled);
             }
 
             saveStatusText.setPosition({550.f, 760.f});
