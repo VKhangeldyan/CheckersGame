@@ -12,9 +12,16 @@ enum class Difficulty {
     Hard
 };
 
+enum class BoardTheme {
+    Classic,
+    Forest,
+    Slate
+};
+
 struct GameSettings {
     GameMode mode = GameMode::HumanVsHuman;
     Difficulty difficulty = Difficulty::Easy;
+    BoardTheme boardTheme = BoardTheme::Classic;
 
     int humanPlayer = 1;
     int computerPlayer = 2;

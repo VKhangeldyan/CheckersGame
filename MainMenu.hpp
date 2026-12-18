@@ -2,7 +2,9 @@
 #define MAIN_MENU_HPP
 
 #include <SFML/Graphics.hpp>
+
 #include "GameSettings.hpp"
+#include "BoardTheme.hpp"
 
 
 enum class MenuAction { 
@@ -22,6 +24,8 @@ public:
 
     GameMode getGameMode() const;
     Difficulty getDifficulty() const;
+    BoardTheme getBoardTheme() const;
+    void setBoardTheme(BoardTheme theme);
 
     void setContinueAvailable(bool available);
 
@@ -29,6 +33,7 @@ private:
     const sf::Font& font;
     GameMode gameMode = GameMode::HumanVsHuman;
     Difficulty difficulty = Difficulty::Easy;
+    BoardTheme boardTheme = BoardTheme::Classic;
 
     bool canStart() const;
     void drawButton(sf::RenderWindow& window, const sf::FloatRect& bounds,

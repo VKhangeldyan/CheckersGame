@@ -1,5 +1,7 @@
-#include "MainMenu.hpp"
 #include <cmath>
+
+#include "MainMenu.hpp"
+#include "BoardTheme.hpp"
 
 namespace {
 const sf::Color background(35, 39, 47);
@@ -16,6 +18,9 @@ const sf::FloatRect startButton({40.f, 595.f}, {420.f, 60.f});
 const sf::FloatRect continueButton({40.f, 670.f}, {420.f, 50.f});
 const sf::FloatRect rulesButton({40.f, 735.f}, {200.f, 44.f});
 const sf::FloatRect exitButton({260.f, 735.f}, {200.f, 44.f});
+const sf::FloatRect classicButton({550.f, 670.f}, {150.f, 42.f});
+const sf::FloatRect forestButton({725.f, 670.f}, {150.f, 42.f});
+const sf::FloatRect slateButton({900.f, 670.f}, {150.f, 42.f});
 
 void drawRoundedRectangle(
     sf::RenderWindow& window,
@@ -77,6 +82,14 @@ Difficulty MainMenu::getDifficulty() const {
     return difficulty;
 }
 
+BoardTheme MainMenu::getBoardTheme() const {
+    return boardTheme;
+}
+
+void MainMenu::setBoardTheme(BoardTheme theme) {
+    boardTheme = theme;
+}
+
 bool MainMenu::canStart() const {
     return true;
 }
@@ -86,7 +99,13 @@ void MainMenu::setContinueAvailable(bool available) {
 }
 
 MenuAction MainMenu::handleClick(sf::Vector2f position) {
-    if(humanButton.contains(position)) {
+    if(classicButton.contains(position)) {
+        boardTheme = BoardTheme::Classic;
+    } else if(forestButton.contains(position)) {
+        boardTheme = BoardTheme::Forest;
+    } else if(slateButton.contains(position)) {
+        boardTheme = BoardTheme::Slate;
+    } else if(humanButton.contains(position)) {
         gameMode = GameMode::HumanVsHuman;
     } else if(computerButton.contains(position)) {
         gameMode = GameMode::HumanVsComputer;
@@ -181,6 +200,7 @@ void MainMenu::drawButton(
 }
 
 void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const {
+    const BoardColors colors = getBoardColors(boardTheme);
     sf::RectangleShape backdrop({1100.f, 800.f});
     backdrop.setFillColor(background);
     window.draw(backdrop);
@@ -235,7 +255,9 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
 
     border.setPosition({boardX - 6.f, boardY - 6.f});
 
-    border.setFillColor(brown);
+    border.setFillColor(colors.frame);
+    border.setOutlineColor(colors.outerFrame);
+    border.setOutlineThickness(2.f);
     window.draw(border);
 
     for(int row = 0; row < 8; ++row) {
@@ -248,7 +270,7 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
             });
 
             square.setFillColor(
-                (row + col) % 2 == 0 ? beige : brown
+                (row + col) % 2 == 0 ? colors.lightSquare : colors.darkSquare
             );
 
             window.draw(square);
@@ -284,6 +306,26 @@ void MainMenu::draw(sf::RenderWindow& window, sf::Vector2f mousePosition) const 
         window.draw(piece);
     }
 
-    drawCenteredText(window, "Your next challenge awaits", 24, {800.f, 686.f}, beige, true);
+    drawCenteredText(window, "BOARD THEME", 19, {800.f, 647.f}, beige, true);
+    
+    auto drawThemeButton = [&](const sf::FloatRect& bounds, const char* name, BoardTheme theme) {
+        const bool selected = boardTheme == theme;
+        const bool hovered = bounds.contains(mousePosition);
+
+        const sf::Color fill = selected ? sf::Color(59, 55, 49) : (hovered ? sf::Color(49, 54, 63) : background);
+        const sf::Color outline = selected ? beige : sf::Color(95, 101, 112);
+
+        drawRoundedRectangle(window, bounds, 10.f, fill, outline, selected ? 3.f : 1.f);
+        drawCenteredText(window, name, 21,
+                          {
+                            bounds.position.x + bounds.size.x / 2.f,
+                            bounds.position.y + bounds.size.y / 2.f
+                          },
+                          beige, true );
+    };
+
+    drawThemeButton(classicButton, "Classic", BoardTheme::Classic);
+    drawThemeButton(forestButton, "Forest", BoardTheme::Forest);
+    drawThemeButton(slateButton, "Slate", BoardTheme::Slate);
     drawCenteredText(window, "C++ / SFML", 16, {800.f, 742.f}, muted);
 }

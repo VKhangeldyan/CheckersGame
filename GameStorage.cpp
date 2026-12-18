@@ -11,7 +11,7 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
 
     const CheckersGame::State state = game.getState();
 
-    file << "Checkers_Save 2\n";
+    file << "Checkers_Save 3\n";
 
     file << static_cast<int>(settings.mode) << ' ' << static_cast<int>(settings.difficulty) << '\n';
     file << settings.humanPlayer << ' ' << settings.computerPlayer << '\n';
@@ -39,6 +39,8 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
     file << '\n';
     }
 
+    file << static_cast<int>(settings.boardTheme) << '\n';
+
     file.close();
 
     return !file.fail();
@@ -58,7 +60,7 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
         return false;
     }
 
-    if(header != "Checkers_Save" || (version != 1 && version != 2)) {
+    if(header != "Checkers_Save" || version < 1 || version > 3) {
         return false;
     }
 
@@ -110,7 +112,7 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
         }
     }
 
-    if(version == 2) {
+    if(version >= 2) {
         int historySize = 0;
 
         if(!(file >> historySize) || historySize < 0 || historySize > 100000) {
@@ -150,6 +152,16 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
 
             state.moveHistory.push_back(record);
         }
+    }
+
+    if(version >= 3) {
+        int theme = 0;
+
+        if(!(file >> theme) || theme < 0 || theme > 2) {
+            return false;
+        }
+
+        loadedSettings.boardTheme = static_cast<BoardTheme>(theme);
     }
 
     file >> std::ws;

@@ -12,6 +12,8 @@
 #include "ComputerPlayer.hpp"
 #include "GameSettings.hpp"
 #include "GameStorage.hpp"
+#include "BoardTheme.hpp"
+#include "BoardThemeStorage.hpp"
 
 
 enum class PendingAction {
@@ -213,12 +215,13 @@ void drawBoardCoordinates(
     const sf::Font& font,
     const CheckersGame& game,
     float squareSize,
-    float boardOffset
+    float boardOffset,
+    sf::Color coordinateColor
 ) {
      auto drawLabel = [&](const std::string& value, sf::Vector2f center) {
         sf::Text label(font, value, 22);
         label.setStyle(sf::Text::Bold);
-        label.setFillColor(sf::Color(247, 235, 215));
+        label.setFillColor(coordinateColor);
 
         const sf::FloatRect bounds = label.getLocalBounds();
 
@@ -524,9 +527,6 @@ int main() {
 
     bool soundsEnabled = true;
 
-
-    sf::Color lightColor(235, 210, 173);
-    sf::Color darkColor(163, 119, 83);
     sf::Color whitePiece(235, 235, 235);
     sf::Color blackPiece(40, 40, 40);
 
@@ -538,6 +538,8 @@ int main() {
     }
 
     MainMenu menu(font);
+    menu.setBoardTheme(loadBoardTheme("boardTheme.txt"));
+
     bool inMenu = true;
     bool showingRules = false;
     bool hasUnsavedChanges = false;
@@ -554,6 +556,8 @@ int main() {
 
     GameMode activeMode = GameMode::HumanVsHuman;
     Difficulty activeDifficulty = Difficulty::Easy;
+    BoardTheme activeBoardTheme = menu.getBoardTheme();
+
     int humanPlayer = 1;
     int computerPlayer = 2;
 
@@ -590,6 +594,7 @@ int main() {
 
         settings.mode = activeMode;
         settings.difficulty = activeDifficulty;
+        settings.boardTheme = activeBoardTheme;
         settings.humanPlayer = humanPlayer;
         settings.computerPlayer = computerPlayer;
 
@@ -616,10 +621,11 @@ int main() {
         const bool loaded = loadGame("saveGame.txt", game, settings);
 
         if(loaded) {
-            hasUnsavedChanges = true;
+            hasUnsavedChanges = false;
 
             activeMode = settings.mode;
             activeDifficulty = settings.difficulty;
+            activeBoardTheme = settings.boardTheme;
             humanPlayer = settings.humanPlayer;
             computerPlayer = settings.computerPlayer;
 
@@ -883,7 +889,15 @@ int main() {
                             continue;
                         }
                         
+                        const BoardTheme previousTheme = menu.getBoardTheme();
                         const MenuAction action = menu.handleClick(click);
+
+                        if(menu.getBoardTheme() != previousTheme) {
+                            if(!saveBoardTheme("boardTheme.txt", menu.getBoardTheme())) {
+                                std::cerr << "Could not save board theme\n";
+                            }
+                        }
+
                         if(action == MenuAction::Exit) {
                             window.close();
                         } else if(action == MenuAction::Continue) {
@@ -894,6 +908,7 @@ int main() {
                         } else if(action == MenuAction::Start) {
                             activeMode = menu.getGameMode();
                             activeDifficulty = menu.getDifficulty();
+                            activeBoardTheme = menu.getBoardTheme();
 
                             if(activeMode == GameMode::HumanVsComputer) {
                                 std::uniform_int_distribution<int> colorDistribution(1, 2);
@@ -1067,8 +1082,12 @@ int main() {
             continue;
         }
 
+        const BoardColors colors = getBoardColors(activeBoardTheme);
+        boardBackground.setFillColor(colors.outerFrame);
+        boardDivider.setFillColor(colors.frameOutline);
+
         window.draw(boardBackground);
-        drawPanelCard(window, {8.f, 8.f}, {784.f, 784.f}, sf::Color(73, 45, 29), sf::Color(100, 65, 42));
+        drawPanelCard(window, {8.f, 8.f}, {784.f, 784.f}, colors.frame, colors.frameOutline);
 
         sf::Color validMoveColor(106, 176, 76);
 
@@ -1086,9 +1105,9 @@ int main() {
                 square.setPosition({BOARD_OFFSET + col * SQUARE_SIZE, BOARD_OFFSET + row * SQUARE_SIZE});
 
                 if((row + col) % 2 != 0) {
-                    square.setFillColor(darkColor);
+                    square.setFillColor(colors.darkSquare);
                 } else {
-                    square.setFillColor(lightColor);
+                    square.setFillColor(colors.lightSquare);
                 }
 
                 for(const auto& move : validMoves) {
@@ -1114,7 +1133,7 @@ int main() {
             }
         }
 
-        drawBoardCoordinates(window, font, game, SQUARE_SIZE, BOARD_OFFSET);
+        drawBoardCoordinates(window, font, game, SQUARE_SIZE, BOARD_OFFSET, colors.coordinates);
 
         if(animation.active) {
             if(animation.capturedPiece != 0) {
