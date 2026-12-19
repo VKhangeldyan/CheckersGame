@@ -155,7 +155,11 @@ bool CheckersGame::makeMove(Position from, Position to) {
         return false;
     }
 
-    const bool wasKingVsKing = isKingVsKing();
+    const int previousEndgameLimit = getKingEndgameLimit();
+
+    if(move.isJump) {
+        kingEndgameMoves = 0;
+    }
 
     if(!multiJump || moveHistory.empty()) {
         MoveRecord record;
@@ -197,7 +201,9 @@ bool CheckersGame::makeMove(Position from, Position to) {
     }
 
     if(!multiJump) {
-        if(wasKingVsKing && isKingVsKing()) {
+        const int currentEndgameLimit = getKingEndgameLimit();
+
+        if(!move.isJump && previousEndgameLimit > 0 && currentEndgameLimit == previousEndgameLimit) {
             kingEndgameMoves++;
         } else {
             kingEndgameMoves = 0;
@@ -374,7 +380,8 @@ void CheckersGame::checkWinner() {
         for(int col = 0; col < BOARD_SIZE; col++) {
             if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
                 if(!getValidMoves(row, col).empty()) {
-                    const bool kingMoveLimitReached = isKingVsKing() && kingEndgameMoves >= 14;
+                    const int endgameLimit = getKingEndgameLimit();
+                    const bool kingMoveLimitReached = endgameLimit > 0 && kingEndgameMoves >= endgameLimit;
 
                     if(hasRepeatedPosition() || kingMoveLimitReached) {
                         gameOver = true;
@@ -504,13 +511,15 @@ bool CheckersGame::setState(const State& state) {
     loaded.multiJump = state.multiJump;
     loaded.positionHistory = state.positionHistory;
 
-    if(state.kingEndgameMoves < 0 || state.kingEndgameMoves > 14) {
+    const int endgameLimit = loaded.getKingEndgameLimit();
+
+    if(state.kingEndgameMoves < 0 || state.kingEndgameMoves > endgameLimit) {
         return false;
     }
 
     loaded.kingEndgameMoves = state.kingEndgameMoves;
 
-    if(loaded.kingEndgameMoves > 0 && (!loaded.isKingVsKing() || loaded.multiJump)) {
+    if(loaded.multiJump && loaded.kingEndgameMoves != 0) {
         return false;
     }
 
@@ -672,7 +681,7 @@ bool CheckersGame::hasRepeatedPosition() const {
     return false;
 }
 
-bool CheckersGame::isKingVsKing() const {
+int CheckersGame::getKingEndgameLimit() const {
     int whiteKings = 0;
     int blackKings = 0;
 
@@ -685,10 +694,18 @@ bool CheckersGame::isKingVsKing() const {
             } else if(piece == 4) {
                 blackKings++;
             } else if(piece != 0) {
-                return false;
+                return 0;
             }
         }
     }
 
-    return whiteKings == 1 && blackKings == 1;
+    if(whiteKings == 0 || blackKings == 0) {
+        return 0;
+    }
+
+    if(whiteKings == 1 && blackKings == 1) {
+        return 14;
+    }
+
+    return 30;
 }

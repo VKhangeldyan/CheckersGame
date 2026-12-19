@@ -84,7 +84,7 @@ class CheckersGame {
         
        void checkWinner();
        bool canJumpFrom(int row, int col) const;
-       bool isKingVsKing() const;
+       int getKingEndgameLimit() const;
 };
 
 #endif
