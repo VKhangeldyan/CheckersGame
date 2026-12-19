@@ -19,6 +19,10 @@ std::optional<Move> ComputerPlayer::chooseMove(const CheckersGame& game) {
 
 int ComputerPlayer::evaluateBoard(const CheckersGame& game, int computerPlayer) const {
     if(game.isGameOver()) {
+        if(game.isDraw()) {
+            return 0;
+        }
+        
         return game.getWinner() == computerPlayer ? 100000 : -100000;
     }
 

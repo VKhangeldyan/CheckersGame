@@ -1,5 +1,5 @@
 #ifndef COMPUTER_PLAYER_HPP
-#define COPMUTER_PLSYER_HPP
+#define COPMUTER_PLAYER_HPP
 
 #include <optional>
 #include <random>

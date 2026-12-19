@@ -40,6 +40,7 @@ class CheckersGame {
        int getCurrentTurn() const;
        int getPieceCount(int player) const;
        bool isGameOver() const;
+       bool isDraw() const;
        bool mandatoryJump() const;
        bool makeMove(Position from, Position to);
        bool handleSquareClick(int row, int col);
@@ -59,6 +60,7 @@ class CheckersGame {
           bool gameOver = false;
           int winner = 0;
           std::vector<MoveRecord> moveHistory;
+          std::vector<std::string> positionHistory;
        };
 
        State getState() const;
@@ -74,8 +76,12 @@ class CheckersGame {
        int winner;
 
        std::vector<MoveRecord> moveHistory;
+       std::vector<std::string> positionHistory;
+       std::string getPositionKey() const;
+       bool hasRepeatedPosition() const;
         
        void checkWinner();
        bool canJumpFrom(int row, int col) const;
 };
+
 #endif

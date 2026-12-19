@@ -44,6 +44,8 @@ void CheckersGame::reset(int bottomPlayer) {
     }
 
     moveHistory.clear();
+    positionHistory.clear();
+    positionHistory.push_back(getPositionKey());
 }
 
 MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) const {
@@ -189,6 +191,10 @@ bool CheckersGame::makeMove(Position from, Position to) {
         multiJump = false;
         selectedPiece = {-1, -1};
         currentTurn = (currentTurn == 1) ? 2 : 1;
+    }
+
+    if(!multiJump) {
+        positionHistory.push_back(getPositionKey());
     }
     
     checkWinner();
@@ -359,6 +365,11 @@ void CheckersGame::checkWinner() {
         for(int col = 0; col < BOARD_SIZE; col++) {
             if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
                 if(!getValidMoves(row, col).empty()) {
+                    if(hasRepeatedPosition()) {
+                        gameOver = true;
+                        winner = 0;
+                    }
+
                     return;
                 }
             }
@@ -404,6 +415,10 @@ bool CheckersGame::isGameOver() const {
     return gameOver;
 }
 
+bool CheckersGame::isDraw() const {
+    return gameOver && winner == 0;
+}
+
 int CheckersGame::getWinner() const {
     return winner;
 }
@@ -424,6 +439,7 @@ CheckersGame::State CheckersGame::getState() const {
     state.gameOver = gameOver;
     state.winner = winner;
     state.moveHistory = moveHistory;
+    state.positionHistory = positionHistory;
 
     return state;
 }
@@ -474,6 +490,7 @@ bool CheckersGame::setState(const State& state) {
     loaded.currentTurn = state.currentTurn;
     loaded.selectedPiece = state.selectedPiece;
     loaded.multiJump = state.multiJump;
+    loaded.positionHistory = state.positionHistory;
 
     const Position selected = state.selectedPiece;
     const bool noSelection = selected.row == -1 && selected.col == -1;
@@ -499,6 +516,39 @@ bool CheckersGame::setState(const State& state) {
                 return false;
             }
         }
+
+        const size_t squareCount = BOARD_SIZE * BOARD_SIZE;
+
+        for(const std::string& position : loaded.positionHistory) {
+            if(position.size() != squareCount + 2) {
+                return false;
+            }
+
+            for(size_t i = 0; i < squareCount; i++) {
+                if(position[i] < '0' || position[i] > '4') {
+                    return false;
+                }
+            }
+
+            if(position[squareCount] != '1' && position[squareCount] != '2') {
+                return false;
+            }
+
+            const char orientation = loaded.whiteAtBottom ? '1' : '0';
+
+            if(position[squareCount + 1] != orientation) {
+                return false;
+            }
+        }
+
+        if(loaded.positionHistory.empty()) {
+            if(!loaded.multiJump) {
+                loaded.positionHistory.push_back(loaded.getPositionKey());
+            }
+        } else if(!loaded.multiJump && loaded.positionHistory.back() != loaded.getPositionKey()) {
+                return false;
+        }
+
 
         loaded.gameOver = false;
         loaded.winner = 0;
@@ -560,4 +610,42 @@ std::string CheckersGame::getMoveText(size_t index) const {
     }
 
     return text;
+}
+
+std::string CheckersGame::getPositionKey() const {
+    std::string key;
+
+    key.reserve(BOARD_SIZE * BOARD_SIZE + 2);
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            key += static_cast<char>('0' + board[row][col]);
+        }
+    }
+
+    key += static_cast<char>('0' + currentTurn);
+    key += whiteAtBottom ? '1' : '0';
+
+    return key;
+}
+
+bool CheckersGame::hasRepeatedPosition() const {
+    if(multiJump) {
+        return false;
+    }
+
+    const std::string currentPosition = getPositionKey();
+    int count = 0;
+
+    for(const std::string& position : positionHistory) {
+        if(position == currentPosition) {
+            count++;
+
+            if(count >= 4) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }

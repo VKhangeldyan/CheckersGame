@@ -525,6 +525,14 @@ int main() {
     sf::Sound winSound(winBuffer);
     winSound.setVolume(60.f);
 
+    sf::SoundBuffer drawBuffer;
+    const bool drawSoundLoaded = drawBuffer.loadFromFile("assets/sounds/draw.wav");
+    if(!drawSoundLoaded) {
+        std::cerr << "Could not load draw sound\n";
+    }
+    sf::Sound drawSound(drawBuffer);
+    drawSound.setVolume(60.f);
+
     bool soundsEnabled = true;
 
     sf::Color whitePiece(235, 235, 235);
@@ -996,8 +1004,14 @@ int main() {
             const bool becameKing = (animation.pieceValue == 1 || animation.pieceValue == 2) &&
                                      finalPiece == animation.pieceValue + 2;
 
-            if(game.isGameOver() && winSoundLoaded) {
-                winSound.play();
+           if(game.isGameOver()) {
+                if(game.isDraw()) {
+                    if(drawSoundLoaded) {
+                        drawSound.play();
+                    }
+                } else if(winSoundLoaded) {
+                    winSound.play();
+                }
             } else if(becameKing && promotionSoundLoaded) {
                 promotionSound.play();
             } else if(animation.capturedPiece != 0) {
@@ -1057,7 +1071,9 @@ int main() {
         }
 
         if(!inMenu && game.isGameOver()) {
-            if(game.getWinner() == 1) {
+            if(game.isDraw()) {
+                window.setTitle("Checkers Game - Draw! (Press 'R' to Restart)");
+            } else if(game.getWinner() == 1) {
                 window.setTitle("Checkers Game - White Player Wins! (Press 'R' to Restart)");
             } else if(game.getWinner() == 2) {
                 window.setTitle("Checkers Game - Black Player Wins! (Press 'R' to Restart)");
@@ -1156,24 +1172,34 @@ int main() {
         }
 
         if(game.isGameOver()) {
-            if(game.getWinner() == 1) {
+            if(game.isDraw()) {
+                turnText.setString("Draw");
+            } else if(game.getWinner() == 1) {
                 turnText.setString("White wins!");
             } else {
                 turnText.setString("Black wins!");
             }
-            turnText.setFillColor(sf::Color(255, 215, 0));
+
+            turnText.setFillColor(sf::Color(240, 217, 181));
+
         } else {
             if(game.getCurrentTurn() == 1) {
                 turnText.setString("White to move");
             } else {
                 turnText.setString("Black to move");
             }
+
             turnText.setFillColor(sf::Color::White);
         }
 
         turnLabel.setString(game.isGameOver() ? "RESULT" : "TURN");
         const int indicatedPlayer = game.isGameOver() ? game.getWinner() : game.getCurrentTurn();
-        turnIndicator.setFillColor(indicatedPlayer == 1 ? sf::Color(235, 235, 235) : sf::Color(25, 25, 25));
+        
+        if(game.isDraw()) {
+            turnIndicator.setFillColor(sf::Color(150, 155, 165));
+        } else {
+            turnIndicator.setFillColor(indicatedPlayer == 1 ? sf::Color(235, 235, 235) : sf::Color(25, 25, 25));
+        }
 
         whiteCountText.setString(std::to_string(game.getPieceCount(1)));
         blackCountText.setString(std::to_string(game.getPieceCount(2)));
