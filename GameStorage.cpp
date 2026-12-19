@@ -11,7 +11,7 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
 
     const CheckersGame::State state = game.getState();
 
-    file << "Checkers_Save 4\n";
+    file << "Checkers_Save 5\n";
 
     file << static_cast<int>(settings.mode) << ' ' << static_cast<int>(settings.difficulty) << '\n';
     file << settings.humanPlayer << ' ' << settings.computerPlayer << '\n';
@@ -46,6 +46,8 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
         file << position << '\n';
     }
 
+    file << state.kingEndgameMoves << '\n';
+
     file.close();
 
     return !file.fail();
@@ -65,7 +67,7 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
         return false;
     }
 
-    if(header != "Checkers_Save" || version < 1 || version > 4) {
+    if(header != "Checkers_Save" || version < 1 || version > 5) {
         return false;
     }
 
@@ -184,6 +186,12 @@ bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& set
             }
 
             state.positionHistory.push_back(position);
+        }
+    }
+
+    if(version >= 5) {
+        if(!(file >> state.kingEndgameMoves)) {
+            return false;
         }
     }
 

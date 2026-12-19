@@ -59,6 +59,7 @@ class CheckersGame {
           bool multiJump = false;
           bool gameOver = false;
           int winner = 0;
+          int kingEndgameMoves = 0;
           std::vector<MoveRecord> moveHistory;
           std::vector<std::string> positionHistory;
        };
@@ -74,6 +75,7 @@ class CheckersGame {
        int bottomPiece;
        int currentTurn;
        int winner;
+       int kingEndgameMoves = 0;
 
        std::vector<MoveRecord> moveHistory;
        std::vector<std::string> positionHistory;
@@ -82,6 +84,7 @@ class CheckersGame {
         
        void checkWinner();
        bool canJumpFrom(int row, int col) const;
+       bool isKingVsKing() const;
 };
 
 #endif

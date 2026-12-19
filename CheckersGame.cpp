@@ -24,6 +24,7 @@ void CheckersGame::reset(int bottomPlayer) {
     multiJump = false;
     gameOver = false;
     winner = 0;
+    kingEndgameMoves = 0;
     currentTurn = 1;
 
     int initialBoard[8][8] = {
@@ -154,6 +155,8 @@ bool CheckersGame::makeMove(Position from, Position to) {
         return false;
     }
 
+    const bool wasKingVsKing = isKingVsKing();
+
     if(!multiJump || moveHistory.empty()) {
         MoveRecord record;
 
@@ -194,6 +197,12 @@ bool CheckersGame::makeMove(Position from, Position to) {
     }
 
     if(!multiJump) {
+        if(wasKingVsKing && isKingVsKing()) {
+            kingEndgameMoves++;
+        } else {
+            kingEndgameMoves = 0;
+        }
+
         positionHistory.push_back(getPositionKey());
     }
     
@@ -365,7 +374,9 @@ void CheckersGame::checkWinner() {
         for(int col = 0; col < BOARD_SIZE; col++) {
             if(board[row][col] == currentTurn || board[row][col] == currentTurn + 2) {
                 if(!getValidMoves(row, col).empty()) {
-                    if(hasRepeatedPosition()) {
+                    const bool kingMoveLimitReached = isKingVsKing() && kingEndgameMoves >= 14;
+
+                    if(hasRepeatedPosition() || kingMoveLimitReached) {
                         gameOver = true;
                         winner = 0;
                     }
@@ -440,6 +451,7 @@ CheckersGame::State CheckersGame::getState() const {
     state.winner = winner;
     state.moveHistory = moveHistory;
     state.positionHistory = positionHistory;
+    state.kingEndgameMoves = kingEndgameMoves;
 
     return state;
 }
@@ -491,6 +503,16 @@ bool CheckersGame::setState(const State& state) {
     loaded.selectedPiece = state.selectedPiece;
     loaded.multiJump = state.multiJump;
     loaded.positionHistory = state.positionHistory;
+
+    if(state.kingEndgameMoves < 0 || state.kingEndgameMoves > 14) {
+        return false;
+    }
+
+    loaded.kingEndgameMoves = state.kingEndgameMoves;
+
+    if(loaded.kingEndgameMoves > 0 && (!loaded.isKingVsKing() || loaded.multiJump)) {
+        return false;
+    }
 
     const Position selected = state.selectedPiece;
     const bool noSelection = selected.row == -1 && selected.col == -1;
@@ -648,4 +670,25 @@ bool CheckersGame::hasRepeatedPosition() const {
     }
 
     return false;
+}
+
+bool CheckersGame::isKingVsKing() const {
+    int whiteKings = 0;
+    int blackKings = 0;
+
+    for(int row = 0; row < BOARD_SIZE; row++) {
+        for(int col = 0; col < BOARD_SIZE; col++) {
+            const int piece = board[row][col];
+
+            if(piece == 3) {
+                whiteKings++;
+            } else if(piece == 4) {
+                blackKings++;
+            } else if(piece != 0) {
+                return false;
+            }
+        }
+    }
+
+    return whiteKings == 1 && blackKings == 1;
 }
