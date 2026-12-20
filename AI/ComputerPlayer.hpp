@@ -4,7 +4,7 @@
 #include <optional>
 #include <random>
 
-#include "CheckersGame.hpp"
+#include "Game/CheckersGame.hpp"
 
 class ComputerPlayer {
    public:

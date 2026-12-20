@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <system_error>
 
-#include "GameStorage.hpp"
+#include "Storage/GameStorage.hpp"
 
 
 bool saveGame(const std::string& filename, const CheckersGame& game, const GameSettings& settings) {

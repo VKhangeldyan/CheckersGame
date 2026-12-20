@@ -105,13 +105,14 @@ cd CheckersGame
 Run this Bash command from the project directory:
 
 ```bash
-g++ -std=c++17 -O2 \
-    main.cpp MainMenu.cpp CheckersGame.cpp ComputerPlayer.cpp GameStorage.cpp \
+g++ -std=c++17 -O2 -I . \
+    main.cpp UI/MainMenu.cpp Game/CheckersGame.cpp \
+    AI/ComputerPlayer.cpp Storage/GameStorage.cpp \
     -o main.exe \
     -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 ```
 
-The source files are listed explicitly so that separate test programs with their own `main()` are not included in the game build.
+The source files are listed explicitly so that separate test programs with their own `main()` are not included in the game build. The `-I .` option adds the project root to the header search path, allowing includes such as `#include "Game/CheckersGame.hpp"` from any source directory.
 
 ### 4. Run
 
@@ -127,7 +128,7 @@ If using Git Bash instead of the UCRT64 terminal, and MSYS2 is installed in its 
 export PATH="/c/msys64/ucrt64/bin:$PATH"
 ```
 
-A locally configured VS Code build task can also be used with `Ctrl + Shift + B`. The `.vscode` directory contains machine-specific settings and is ignored by Git.
+A locally configured VS Code build task can also be used with `Ctrl + Shift + B`. Its source-file paths must follow the layout below, and `${workspaceFolder}` must be added as an include directory with `-I`. The `.vscode` directory contains machine-specific settings and is ignored by Git.
 
 ## Required Assets
 
@@ -160,21 +161,24 @@ The current save format is version 5. Older formats are accepted; information ab
 
 ## Source Organization
 
+Source files are grouped into `Game/`, `AI/`, `UI/`, and `Storage/`. Keep these directory names exactly as shown. `main.cpp`, `README.md`, `.gitignore`, and the `assets/` directory remain in the project root.
+
 | Files | Responsibility |
 | --- | --- |
-| `CheckersGame.hpp` / `.cpp` | Board state, move validation, captures, promotion, move history, wins, and draws. |
-| `ComputerPlayer.hpp` / `.cpp` | Random move selection, minimax, and alpha-beta search. |
-| `GameStorage.hpp` / `.cpp` | Saved-game serialization, loading, and format checks. |
-| `GameSettings.hpp` | Game mode, difficulty, theme identifiers, and player settings. |
-| `MainMenu.hpp` / `.cpp` | Menu drawing, selections, and button actions. |
-| `BoardTheme.hpp` | SFML color palettes for each board theme. |
-| `BoardThemeStorage.hpp` | Saving and loading the preferred menu theme. |
+| `Game/CheckersGame.hpp` / `Game/CheckersGame.cpp` | Board state, move validation, captures, promotion, move history, wins, and draws. |
+| `AI/ComputerPlayer.hpp` / `AI/ComputerPlayer.cpp` | Random move selection, minimax, and alpha-beta search. |
+| `Storage/GameStorage.hpp` / `Storage/GameStorage.cpp` | Saved-game serialization, loading, and format checks. |
+| `Game/GameSettings.hpp` | Game mode, difficulty, theme identifiers, and player settings. |
+| `UI/MainMenu.hpp` / `UI/MainMenu.cpp` | Menu drawing, selections, and button actions. |
+| `UI/BoardTheme.hpp` | SFML color palettes for each board theme. |
+| `Storage/BoardThemeStorage.hpp` | Saving and loading the preferred menu theme. |
 | `main.cpp` | Window, event handling, game flow, animations, sounds, dialogs, and the information panel. |
 
 The game-state and computer-player components do not depend on SFML. This allows their behavior to be tested separately from the graphical interface.
 
 ## Troubleshooting
 
+- **A project header cannot be found:** build from the project directory, keep `-I .` in the terminal command, and check the capitalization of `Game`, `AI`, `UI`, and `Storage`. For a VS Code task, use `"-I", "${workspaceFolder}"`.
 - **The font cannot be opened:** check the asset path and start the program from the project directory.
 - **A sound does not play:** check its filename and extension, the terminal message, and the speaker or `M` setting.
 - **Missing DLLs or a startup failure:** run from MSYS2 UCRT64, or add its `bin` directory to `PATH`. Use the compiler and SFML from the same installation; outdated DLLs beside the executable can override the installed ones.

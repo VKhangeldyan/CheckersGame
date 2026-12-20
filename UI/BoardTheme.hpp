@@ -3,7 +3,7 @@
 
 #include <SFML/Graphics/Color.hpp>
 
-#include "GameSettings.hpp"
+#include "Game/GameSettings.hpp"
 
 
 struct BoardColors {

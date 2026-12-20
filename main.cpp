@@ -7,13 +7,13 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 
-#include "CheckersGame.hpp"
-#include "MainMenu.hpp"
-#include "ComputerPlayer.hpp"
-#include "GameSettings.hpp"
-#include "GameStorage.hpp"
-#include "BoardTheme.hpp"
-#include "BoardThemeStorage.hpp"
+#include "Game/CheckersGame.hpp"
+#include "UI/MainMenu.hpp"
+#include "AI/ComputerPlayer.hpp"
+#include "Game/GameSettings.hpp"
+#include "Storage/GameStorage.hpp"
+#include "UI/BoardTheme.hpp"
+#include "Storage/BoardThemeStorage.hpp"
 
 
 enum class PendingAction {

@@ -1,6 +1,6 @@
 #include <algorithm>
 
-#include "ComputerPlayer.hpp"
+#include "AI/ComputerPlayer.hpp"
 
 ComputerPlayer::ComputerPlayer() : generator(std::random_device{}()) {}
 

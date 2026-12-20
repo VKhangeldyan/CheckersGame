@@ -1,7 +1,7 @@
 #include <cmath>
 
-#include "MainMenu.hpp"
-#include "BoardTheme.hpp"
+#include "UI/MainMenu.hpp"
+#include "UI/BoardTheme.hpp"
 
 namespace {
 const sf::Color background(35, 39, 47);

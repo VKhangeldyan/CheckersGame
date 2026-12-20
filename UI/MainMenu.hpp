@@ -3,8 +3,8 @@
 
 #include <SFML/Graphics.hpp>
 
-#include "GameSettings.hpp"
-#include "BoardTheme.hpp"
+#include "Game/GameSettings.hpp"
+#include "UI/BoardTheme.hpp"
 
 
 enum class MenuAction { 

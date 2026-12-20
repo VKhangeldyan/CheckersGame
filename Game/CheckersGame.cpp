@@ -1,7 +1,7 @@
  #include <random>
  #include <cmath>
 
-#include "CheckersGame.hpp"
+#include "Game/CheckersGame.hpp"
 
 CheckersGame::CheckersGame() {
     reset();
