@@ -4,7 +4,7 @@
 #include <fstream>
 #include <string>
 
-#include "UI/BoardTheme.hpp"
+#include "Game/GameSettings.hpp"
 
 inline bool saveBoardTheme(const std::string& filename, BoardTheme theme) {
     std::ofstream file(filename);
