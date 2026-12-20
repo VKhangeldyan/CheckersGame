@@ -23,7 +23,13 @@ inline BoardTheme loadBoardTheme(const std::string& filename) {
     std::ifstream file(filename);
     int value = 0;
 
-    if(!(file.eof())) {
+    if(!(file >> value) || value < 0 || value > 2) {
+        return BoardTheme::Classic;
+    }
+
+    file >> std::ws;
+
+    if(!file.eof()) {
         return BoardTheme::Classic;
     }
 

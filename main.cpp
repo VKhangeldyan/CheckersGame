@@ -159,26 +159,32 @@ void drawRules(sf::RenderWindow& window, const sf::Font& font, const sf::FloatRe
     title.setFillColor(sf::Color(240, 217, 181));
 
     sf::Text text(font,
-        "White always moves first. Each player starts with 12 pieces.\n"
-        "\n"
-        "A regular piece moves one square diagonally forward.\n"
-        "It captures forward or backward by jumping over an enemy piece.\n"
-        "The landing square must be empty.\n"
-        "\n"
-        "Capturing is mandatory. If another capture is available after a jump,\n"
-        "you must continue with the same piece.\n"
-        "\n"
-        "A piece becomes a king when it reaches the opposite end of the board.\n"
-        "A king can move any number of empty squares diagonally,\n"
-        "both forward and backward.\n"
-        "In one jump, a king can capture one enemy piece and land beyond it.\n"
-        "\n"
-        "You win if your opponent has no pieces or no legal moves left.\n",
-         20
-    );
+    "White moves first. Each player starts with 12 pieces.\n"
+    "\n"
+    "A regular piece moves one square diagonally forward.\n"
+    "Regular pieces capture diagonally forward or backward into an empty square.\n"
+    "Capturing is mandatory. If another capture is available,\n"
+    "continue capturing with the same piece.\n"
+    "\n"
+    "A piece becomes a king when it reaches the opposite end of the board.\n"
+    "Kings move any number of empty squares diagonally in either direction.\n"
+    "Each jump captures one enemy piece and lands on an empty square beyond it.\n"
+    "\n"
+    "You win when your opponent has no pieces or no legal moves left.\n"
+    "\n"
+    "DRAW CONDITIONS USED IN THIS GAME\n"
+    "A draw occurs on the fourth appearance of the same board position,\n"
+    "with the same piece types and the same player to move.\n"
+    "\n"
+    "One king each: a draw after 7 moves per player without a capture.\n"
+    "Other king-only positions: 15 moves per player without a capture.\n"
+    "Counting starts after the king-only position is reached.\n"
+    "A capture resets the counter. These limits do not apply while men remain.\n"
+    "A winning move takes priority over the move-limit draw.\n",
+    19);
 
     text.setPosition({70.f, 120.f});
-    text.setLineSpacing(1.3f);
+    text.setLineSpacing(1.1f);
     text.setFillColor(sf::Color(235, 235, 235));
 
     const bool hovered = backBounds.contains(mousePosition);
@@ -630,6 +636,7 @@ int main() {
 
         if(loaded) {
             hasUnsavedChanges = false;
+            historyScroll = 0;
 
             activeMode = settings.mode;
             activeDifficulty = settings.difficulty;

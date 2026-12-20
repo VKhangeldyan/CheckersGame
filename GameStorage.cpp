@@ -1,9 +1,13 @@
 #include <fstream>
+#include <filesystem>
+#include <system_error>
+
 #include "GameStorage.hpp"
 
 
 bool saveGame(const std::string& filename, const CheckersGame& game, const GameSettings& settings) {
-    std::ofstream file(filename);
+    const std::string temporaryFilename = filename + ".tmp";
+    std::ofstream file(temporaryFilename);
 
     if(!file.is_open()) {
         return false;
@@ -50,7 +54,22 @@ bool saveGame(const std::string& filename, const CheckersGame& game, const GameS
 
     file.close();
 
-    return !file.fail();
+    if(file.fail()) {
+        std::error_code cleanupError;
+        std::filesystem::remove(temporaryFilename, cleanupError);
+        return false;
+    }
+
+    std::error_code error;
+    std::filesystem::rename(temporaryFilename, filename, error);
+
+    if(error) {
+        std::error_code cleanupError;
+        std::filesystem::remove(temporaryFilename, cleanupError);
+        return false;
+    }
+
+    return true;
 }
 
 bool loadGame(const std::string& filename, CheckersGame& game, GameSettings& settings) {

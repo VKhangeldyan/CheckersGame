@@ -52,6 +52,14 @@ void CheckersGame::reset(int bottomPlayer) {
 MoveResult CheckersGame::checkMove(int startRow, int startCol, int targetRow, int targetCol) const {
     MoveResult result;
 
+    if(gameOver) {
+        return result;
+    }
+
+    if(multiJump && (startRow != selectedPiece.row || startCol != selectedPiece.col)) {
+        return result;
+    }
+
     if(startRow < 0 || startRow >= BOARD_SIZE || startCol < 0 || startCol >= BOARD_SIZE) {
         return result;
     }
@@ -587,6 +595,26 @@ bool CheckersGame::setState(const State& state) {
 
         if(loaded.gameOver != state.gameOver || loaded.winner != state.winner) {
             return false;
+        }
+
+        if(state.moveHistory.size() > 100000) {
+            return false;
+        }
+
+        for(const MoveRecord& record : state.moveHistory) {
+            if(record.player != 1 && record.player != 2) {
+                return false;
+            }
+
+            if(record.path.size() < 2 || record.path.size() > 13) {
+                return false;
+            }
+
+            for(const Position& position : record.path) {
+                if(position.row < 0 || position.row >= BOARD_SIZE || position.col < 0 || position.col >= BOARD_SIZE) {
+                    return false;
+                }
+            }
         }
 
         loaded.moveHistory = state.moveHistory;
