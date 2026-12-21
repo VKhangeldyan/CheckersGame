@@ -9,3 +9,5 @@ build/
 saveGame.txt
 boardTheme.txt
 saveGame.txt.tmp
+console_main.cpp
+console.exe
