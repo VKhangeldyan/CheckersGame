@@ -27,7 +27,7 @@ void CheckersGame::reset(int bottomPlayer) {
     kingEndgameMoves = 0;
     currentTurn = 1;
 
-    int initialBoard[8][8] = {
+    int initialBoard[BOARD_SIZE][BOARD_SIZE] = {
         {0, topPiece, 0, topPiece, 0, topPiece, 0, topPiece},
         {topPiece, 0, topPiece, 0, topPiece, 0, topPiece, 0},
         {0, topPiece, 0, topPiece, 0, topPiece, 0, topPiece},
@@ -243,13 +243,19 @@ bool CheckersGame::handleSquareClick(int row, int col) {
 
 std::vector<Position> CheckersGame::getValidMoves(int row, int col) const {
     std::vector<Position> moves;
-    if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) return moves;
+    if(row < 0 || row >= BOARD_SIZE || col < 0 || col >= BOARD_SIZE) {
+        return moves;
+    }
 
     int piece = board[row][col];
-    if(piece == 0) return moves;
+    if(piece == 0) {
+        return moves;
+    }
 
     bool ownPiece = (piece == currentTurn || piece == currentTurn + 2);
-    if(!ownPiece) return moves;
+    if(!ownPiece) {
+        return moves;
+    }
 
     for(int i = 0; i < BOARD_SIZE; i++) {
         for(int j = 0; j < BOARD_SIZE; j++) {
@@ -442,7 +448,7 @@ bool CheckersGame::isGameOver() const {
 }
 
 bool CheckersGame::isDraw() const {
-    return gameOver && winner == 0;
+    return gameOver && (winner == 0);
 }
 
 int CheckersGame::getWinner() const {
