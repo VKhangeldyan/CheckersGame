@@ -107,7 +107,7 @@ Run this Bash command from the project directory:
 ```bash
 g++ -std=c++17 -O2 -I . \
     main.cpp UI/MainMenu.cpp Game/CheckersGame.cpp \
-    AI/ComputerPlayer.cpp Storage/GameStorage.cpp \
+    Computer/ComputerPlayer.cpp Storage/GameStorage.cpp \
     -o main.exe \
     -lsfml-graphics -lsfml-window -lsfml-audio -lsfml-system
 ```
@@ -161,12 +161,12 @@ The current save format is version 5. Older formats are accepted; information ab
 
 ## Source Organization
 
-Source files are grouped into `Game/`, `AI/`, `UI/`, and `Storage/`. Keep these directory names exactly as shown. `main.cpp`, `README.md`, `.gitignore`, and the `assets/` directory remain in the project root.
+Source files are grouped into `Game/`, `Computer/`, `UI/`, and `Storage/`. Keep these directory names exactly as shown. `main.cpp`, `README.md`, `.gitignore`, and the `assets/` directory remain in the project root.
 
 | Files | Responsibility |
 | --- | --- |
 | `Game/CheckersGame.hpp` / `Game/CheckersGame.cpp` | Board state, move validation, captures, promotion, move history, wins, and draws. |
-| `AI/ComputerPlayer.hpp` / `AI/ComputerPlayer.cpp` | Random move selection, minimax, and alpha-beta search. |
+| `Computer/ComputerPlayer.hpp` / `Computer/ComputerPlayer.cpp` | Random move selection, minimax, and alpha-beta search. |
 | `Storage/GameStorage.hpp` / `Storage/GameStorage.cpp` | Saved-game serialization, loading, and format checks. |
 | `Game/GameSettings.hpp` | Game mode, difficulty, theme identifiers, and player settings. |
 | `UI/MainMenu.hpp` / `UI/MainMenu.cpp` | Menu drawing, selections, and button actions. |
@@ -178,7 +178,7 @@ The game-state and computer-player components do not depend on SFML. This allows
 
 ## Troubleshooting
 
-- **A project header cannot be found:** build from the project directory, keep `-I .` in the terminal command, and check the capitalization of `Game`, `AI`, `UI`, and `Storage`. For a VS Code task, use `"-I", "${workspaceFolder}"`.
+- **A project header cannot be found:** build from the project directory, keep `-I .` in the terminal command, and check the capitalization of `Game`, `Computer`, `UI`, and `Storage`. For a VS Code task, use `"-I", "${workspaceFolder}"`.
 - **The font cannot be opened:** check the asset path and start the program from the project directory.
 - **A sound does not play:** check its filename and extension, the terminal message, and the speaker or `M` setting.
 - **Missing DLLs or a startup failure:** run from MSYS2 UCRT64, or add its `bin` directory to `PATH`. Use the compiler and SFML from the same installation; outdated DLLs beside the executable can override the installed ones.

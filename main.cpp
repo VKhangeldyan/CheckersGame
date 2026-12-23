@@ -9,7 +9,7 @@
 
 #include "Game/CheckersGame.hpp"
 #include "UI/MainMenu.hpp"
-#include "AI/ComputerPlayer.hpp"
+#include "Computer/ComputerPlayer.hpp"
 #include "Game/GameSettings.hpp"
 #include "Storage/GameStorage.hpp"
 #include "UI/BoardTheme.hpp"
